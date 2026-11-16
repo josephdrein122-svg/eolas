@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Make Name="MERCEDES-BENZ">
+    <Model Name="A250">
+      <Specs>
+        <Spec Identifier="29801001">
+          <Type>AMG LINE</Type>
+          <EngineCapacity>1991</EngineCapacity>
+          <YearProductionStarts>2019</YearProductionStarts>
+          <YearProductionEnd>2025</YearProductionEnd>
+          <AbiCode>32130001</AbiCode>
+          <CarPlanDefinition>
+            <Doors>4</Doors>
+            <BodyType>Saloon</BodyType>
+            <FuelType>Petrol</FuelType>
+            <TransmissionType>Automatic</TransmissionType>
+          </CarPlanDefinition>
+        </Spec>
+      </Specs>
+    </Model>
+    <Model Name="A250E">
+      <Specs>
+        <Spec Identifier="29803026">
+          <Type>AMG LINE</Type>
+          <EngineCapacity>1332</EngineCapacity>
+          <YearProductionStarts>2019</YearProductionStarts>
+          <YearProductionEnd>2025</YearProductionEnd>
+          <AbiCode>32133641</AbiCode>
+          <CarPlanDefinition>
+            <Doors>4</Doors>
+            <BodyType>Saloon</BodyType>
+            <FuelType>Petrol</FuelType>
+            <TransmissionType>Automatic</TransmissionType>
+          </CarPlanDefinition>
+        </Spec>
+        <Spec Identifier="29803025">
+          <Type>AMG LINE</Type>
+          <EngineCapacity>1332</EngineCapacity>
+          <YearProductionStarts>2019</YearProductionStarts>
+          <YearProductionEnd>2025</YearProductionEnd>
+          <AbiCode>32133640</AbiCode>
+          <CarPlanDefinition>
+            <Doors>5</Doors>
+            <BodyType>Hatchback</BodyType>
+            <FuelType>Petrol</FuelType>
+            <TransmissionType>Automatic</TransmissionType>
+          </CarPlanDefinition>
+        </Spec>
+        <Spec Identifier="29803999">
+          <Type>AMG LINE PREMIUM</Type>
+          <EngineCapacity>1332</EngineCapacity>
+          <YearProductionStarts>2019</YearProductionStarts>
+          <YearProductionEnd>2025</YearProductionEnd>
+          <AbiCode>32133999</AbiCode>
+          <CarPlanDefinition>
+            <Doors>5</Doors>
+            <BodyType>Hatchback</BodyType>
+            <FuelType>Petrol</FuelType>
+            <TransmissionType>Automatic</TransmissionType>
+          </CarPlanDefinition>
+        </Spec>
+      </Specs>
+    </Model>
+  </Make>
+</Response>

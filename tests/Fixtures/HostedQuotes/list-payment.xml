@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <List ogiListName="P02_PREVPAYMENT">
+        <ListItem vt="1" vtCode="A" vtDescription="Annually"/>
+        <ListItem vt="2" vtCode="F" vtDescription="Free Insurance Provided"/>
+        <ListItem vt="3" vtCode="M" vtDescription="Monthly"/>
+        <ListItem vt="4" vtCode="N" vtDescription="No Previous Insurance"/>
+        <ListItem vt="5" vtCode="Q" vtDescription="Quarterly"/>
+        <ListItem vt="6" vtCode="W" vtDescription="Withheld"/>
+    </List>
+</Response>

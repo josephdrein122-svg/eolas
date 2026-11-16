@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="title">
+  <title>Enter Measurement</title>
+  <g fill="none" stroke="#10243E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="11" y="18" width="42" height="28" rx="3" stroke="#10243E"/>
+    <path d="M17 18 L17 25" stroke="#0B73E0"/>
+    <path d="M23 18 L23 25" stroke="#0B73E0"/>
+    <path d="M29 18 L29 25" stroke="#0B73E0"/>
+    <path d="M35 18 L35 25" stroke="#0B73E0"/>
+    <path d="M41 18 L41 25" stroke="#0B73E0"/>
+    <path d="M47 18 L47 25" stroke="#0B73E0"/>
+    <path d="M18 35 L46 35" stroke="#10243E"/>
+  </g>
+</svg>

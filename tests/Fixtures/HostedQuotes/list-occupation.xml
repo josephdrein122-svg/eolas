@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <List abiListName="55" ogiListName="uQR35">
+        <ListItem abiCode="001" abiDescription="Abattoir Worker" vt="1" vtCode="Aba" vtDescription="Abattoir Worker"/>
+        <ListItem abiCode="002" abiDescription="Example occupation" vt="2" vtCode="ExO" vtDescription="Example occupation"/>
+        <ListItem abiCode="C89" abiDescription="Zoology Consultant" vt="1531" vtCode="ZoC" vtDescription="Zoology Consultant"/>
+    </List>
+</Response>

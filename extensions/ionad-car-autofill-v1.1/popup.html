@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Retrieve quotation from Eòlas</title>
+    <style>
+        :root { color-scheme: light; --navy: #10233a; --teal: #0a5769; --muted: #64748b; --line: #d7e3e8; --bg: #f4f7f8; }
+        * { box-sizing: border-box; }
+        body { width: 360px; margin: 0; padding: 16px; background: var(--bg); color: var(--navy); font: 14px/1.45 "Avenir Next", "Segoe UI", sans-serif; }
+        img { display: block; width: auto; height: 36px; margin-bottom: 14px; }
+        h1 { margin: 0 0 6px; font-size: 18px; letter-spacing: -0.02em; }
+        p { margin: 0 0 14px; color: var(--muted); }
+        label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 650; }
+        .code-row { display: flex; gap: 8px; align-items: center; }
+        input[type="password"], input[type="text"], textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--navy); font: inherit; }
+        input:focus, textarea:focus { outline: 2px solid #b7e3f3; border-color: #0a7ea4; }
+        .show { flex: none; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--navy); font: inherit; font-weight: 650; cursor: pointer; }
+        button.primary { width: 100%; min-height: 40px; margin-top: 12px; border: 0; border-radius: 10px; background: var(--teal); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+        button.primary:disabled { opacity: 0.65; cursor: progress; }
+        .status { min-height: 1.2em; margin: 10px 0 0; font-size: 13px; font-weight: 650; }
+        .status.error { color: #9f1239; }
+        .status.ok { color: #0e7a45; }
+        .retrieved { margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+        .retrieved h2 { margin: 0 0 8px; font-size: 15px; }
+        dl { display: grid; gap: 8px; margin: 0 0 12px; }
+        dl div { display: grid; gap: 1px; }
+        dt { color: var(--muted); font-size: 12px; font-weight: 650; }
+        dd { margin: 0; font-weight: 700; }
+        .secondary { width: 100%; min-height: 36px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--teal); font: inherit; font-weight: 700; cursor: pointer; }
+        details { margin-top: 16px; color: var(--muted); }
+        summary { cursor: pointer; font-size: 12px; font-weight: 650; }
+        details input, details textarea, details button { margin-top: 8px; }
+        textarea { min-height: 72px; }
+        .hint { margin-top: 8px; font-size: 12px; }
+        pre { white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; }
+    </style>
+</head>
+<body>
+    <img src="logo.png" alt="Eòlas">
+    <h1>Retrieve quotation from Eòlas</h1>
+    <p>Paste the quotation code generated in Eòlas.</p>
+    <label for="ionadCode">Ionad code</label>
+    <div class="code-row">
+        <input id="ionadCode" type="password" autocomplete="off" spellcheck="false" aria-describedby="status">
+        <button class="show" id="toggleCode" type="button" aria-pressed="false" aria-controls="ionadCode">Show</button>
+    </div>
+    <button class="primary" id="retrieveBtn" type="button">Retrieve quotation</button>
+    <p id="status" class="status" role="status"></p>
+    <section id="retrieved" class="retrieved" hidden>
+        <h2>Quotation retrieved</h2>
+        <dl>
+            <div><dt>Customer</dt><dd id="quoteCustomer">Not recorded</dd></div>
+            <div><dt>Quotation reference</dt><dd id="quoteReference">Not recorded</dd></div>
+            <div><dt>Product</dt><dd id="quoteProduct">Not recorded</dd></div>
+            <div><dt>Registration</dt><dd id="quoteRegistration">Not recorded</dd></div>
+            <div><dt>Vehicle</dt><dd id="quoteVehicle">Not recorded</dd></div>
+            <div><dt>Retrieval status</dt><dd id="quoteRetrieval">Retrieved</dd></div>
+        </dl>
+        <p class="hint">This quotation stays in this browser session. Open each Ionad page and choose fill. The page is not submitted.</p>
+        <button class="secondary" id="fillBtn" type="button">Fill current Ionad page</button>
+        <button class="secondary" id="replaceBtn" type="button" hidden>Replace conflicting answers</button>
+        <pre id="summary"></pre>
+    </section>
+    <details>
+        <summary>Developer settings</summary>
+        <p class="hint">Installed address: <span id="installedBase"></span>. Leave the override empty to use it.</p>
+        <label for="apiUrl">Address override</label>
+        <input id="apiUrl" type="url" autocomplete="off" spellcheck="false" placeholder="Leave blank to use the installed address">
+        <button class="secondary" id="saveSettings" type="button">Save override</button>
+        <label for="payload">JSON paste for testing</label>
+        <textarea id="payload" spellcheck="false"></textarea>
+        <button class="secondary" id="pasteBtn" type="button">Use pasted JSON</button>
+        <button class="secondary" id="loadBtn" type="button">Upload JSON</button>
+        <input id="file" type="file" accept="application/json,.json" hidden>
+        <button class="secondary" id="templateBtn" type="button">Copy blank template</button>
+        <button class="secondary" id="clearBtn" type="button">Clear current quote</button>
+    </details>
+    <script src="config.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>

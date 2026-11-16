@@ -1,0 +1,2800 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+    <xs:complexType name="codeListType">
+        <xs:simpleContent>
+            <xs:extension base="xs:string">
+                <xs:attribute name="abiCode" type="xs:string"/>
+                <xs:attribute name="abiListName" type="xs:string"/>
+                <xs:attribute name="vt" type="xs:string"/>
+                <xs:attribute name="vtName" type="xs:string"/>
+            </xs:extension>
+        </xs:simpleContent>
+    </xs:complexType>
+    <xs:complexType name="MileageType">
+        <xs:simpleContent>
+            <xs:extension base="xs:int">
+                <xs:attribute name="km" type="xs:boolean"/>
+            </xs:extension>
+        </xs:simpleContent>
+    </xs:complexType>
+    <xs:complexType name="ABSBrakes">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Are ABS brakes fitted-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="AlarmSecurityFitted">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="77"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR37"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Who fitted the security device-->
+    </xs:complexType>
+    <xs:complexType name="AlarmSecurityMake">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="76"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR94"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Security device manufaturer-->
+          <!--     abi CodeList 76_SecurityDevice-->
+    </xs:complexType>
+    <xs:complexType name="AnothersBus">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Vehicle used for someone else's Business purposes, other than you employer's business ?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="ArmDisease">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Is the loss of Arm disease related-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="AtFault">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR31"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- How much at fault was the driver-->
+    </xs:complexType>
+    <xs:complexType name="AutosOnly">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Is the driver restricted to only driving automatic vehicles-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="BodilyInj">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Was anyone injured ?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="BusType">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="11"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR38"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Type of business-->
+          <!--     abi CodeList 11_EmployerBusinessCategory-->
+    </xs:complexType>
+    <xs:complexType name="CarriageOfGoods">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Vehicle used to transport goods.-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="ClmType">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="22"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR18"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Section of the policy that the claim is being made under (e.g. Fire,Theft,Accident,windscreen).  On the Tripos Writer products this relates to the IncidentType-->
+          <!--     abi CodeList 22_ClaimType-->
+    </xs:complexType>
+    <xs:complexType name="Colour">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="78"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR39"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Colour of vehicle-->
+          <!--     abi CodeList 78_BodyColour-->
+    </xs:complexType>
+    <xs:complexType name="Commuting">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Vehicle is used for commuting-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="CountryOfManufacture">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="32"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR43"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Country of manufacture-->
+          <!--     abi CodeList 32_Country-->
+    </xs:complexType>
+    <xs:complexType name="CoverType">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="2"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR30"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Type of Cover-->
+          <!--     abi CodeList 2_VehicleTrailerCoverType-->
+    </xs:complexType>
+    <xs:complexType name="VehicleMake">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR26"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Description of the Make of Vehicle-->
+    </xs:complexType>
+    <xs:complexType name="ModificationDescription">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR99"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Description of the modification-->
+          <!--     abi CodeList 86_VehicleModification-->
+    </xs:complexType>
+    <xs:complexType name="PenaltyDescription">
+        <xs:simpleContent>
+            <xs:extension base="UQRPP"/>
+        </xs:simpleContent>
+         <!-- Description of the penalty -->
+          <!--   -->
+    </xs:complexType>
+    <xs:complexType name="DiabAttacks">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- History of Attacks/Coma-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="DiabControl">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR46"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- How is the diabetes controlled-->
+    </xs:complexType>
+    <xs:complexType name="DisqualificationPeriodUnit">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR02"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Conviction disqualification period unit of time-->
+    </xs:complexType>
+    <xs:complexType name="Drinker">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Is the person a drinker ?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="DriveOthVehicles">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Does the driver drive any other vehicles ?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="DrvStatus">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="21"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR22"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Driver's status on the policy-->
+          <!--     abi CodeList 21_DriverStatus-->
+    </xs:complexType>
+    <xs:complexType name="DVLAAdvisable">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Do the DVLA need to be advised about the disability-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="DVLAAdvised">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Has the DVLA been advised of the disability-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="DVLALicenceIssued">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Have the DVLA isseud a licence to drive-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="EmpBus">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Vehicle is used for you employers business-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="EmpStat">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="56"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR07"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Employment Status-->
+          <!--     abi CodeList 56_EmploymentType-->
+    </xs:complexType>
+    <xs:complexType name="EverInsured">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Has the proposer ever held insurance-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="QuoteAndBuy">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Quote And Buy for this policy-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="ConsentForSearch">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Has the proposer consented to searches -->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="ExtendedUse">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- The trigger for the other 'extended use' questions e.g. EmpBus-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="EyeDisease">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Is the infirmity disease related-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="Finish">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="79"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR14"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Paint finish-->
+          <!--     abi CodeList 79_BodyFinish-->
+    </xs:complexType>
+    <xs:complexType name="FuelType">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="109"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR32"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Fuel type-->
+          <!--     abi CodeList 109_FuelType-->
+    </xs:complexType>
+    <xs:complexType name="FullPart">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Is this occupation Full time ?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="Gender">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="5"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR25"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Gender-->
+          <!--     abi CodeList 5_Gender-->
+    </xs:complexType>
+    <xs:complexType name="HandControls">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Does the driver require modified hand controls-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="HasAccidents">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Has the person had any accidents/losses in the last n years-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="HasConvictions">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Has the person had any motoring convictions in the last n years-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="HasNonMotorConv">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Does the person have any non motoring convictions?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="HasSecurity">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Derived from the vehicle security device(s)-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="HearingDisease">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Is the infirmity disease related-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="HoldingBroker">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Has the proposer ever had insurance through this broker-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="HomeOwner">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Is the person a home owner ?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="ImmobSecurityFitted">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="77"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR37"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Who fitted the security device-->
+    </xs:complexType>
+    <xs:complexType name="ImmobSecurityMake">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="76"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR92"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Security device manufaturer-->
+          <!--     abi CodeList 76_SecurityDevice-->
+    </xs:complexType>
+    <xs:complexType name="ImposedTerms">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Has anyone on the policy ever had terms imposed on a previous policy ?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="IncidentPolicy">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR20"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Which policy was the incident against-->
+    </xs:complexType>
+    <xs:complexType name="IncidentType">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR28"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Type of accident/incident (who hit whom and where)  On the Tripos Writer products this relates to the Claim Description.-->
+    </xs:complexType>
+    <xs:complexType name="IncreasedPrem">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Has anyone on the policy ever had an increased premium applied to a previous policy ?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="InfInd">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Does this driver have any infirmities ?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="InsCancelled">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Has anyone on the policy ever had their insurance cancelled by the insurer?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="InsRefused">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Has anyone on the policy ever had their insurance refused ?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="IsDisabled">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Is this person disabled-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="Keeper">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="27"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR08"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Who keeps the vehicle-->
+          <!--     abi CodeList 27_VehicleOwnerKeeper-->
+    </xs:complexType>
+    <xs:complexType name="LegDisease">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Is the infirmity disease related-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="Lhd">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Is the vehicle left hand drive-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="LicCountry">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="32"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR43"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- The country this driver's driving licence was obtained in.-->
+          <!--     abi CodeList 32_Country-->
+    </xs:complexType>
+    <xs:complexType name="LicType">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="20"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR05"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- The type of driving licence held-->
+          <!--     abi CodeList 20_DrivingLicence-->
+    </xs:complexType>
+    <xs:complexType name="LicUnit">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR29"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- The unit of measure for LicHeld.-->
+    </xs:complexType>
+    <xs:complexType name="MaritalStatus">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="6"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR17"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Marital Status-->
+          <!--     abi CodeList 6_MaritalStatus-->
+    </xs:complexType>
+    <xs:complexType name="MiscInfirmity">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="3"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR09"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Miscellaneous infirmity-->
+          <!--     abi CodeList 3_MedicalCondition-->
+    </xs:complexType>
+    <xs:complexType name="Modified">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Is the vehicle modified-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="MultipleDisabilities">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Does the driver have more than one disability-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="NCBAff">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR23"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Was the NCB affected by the incident-->
+    </xs:complexType>
+    <xs:complexType name="NCBCountry">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="32"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR43"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Country in which this bonus was earned-->
+          <!--     abi CodeList 32_Country-->
+    </xs:complexType>
+    <xs:complexType name="NCBProtected">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Is Protected NCB required-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="NCBType">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="15"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR44"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Type of vehicle on which this bonus was earned-->
+    </xs:complexType>
+    <xs:complexType name="NightLocation">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="15"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR33"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Where the vehicle is usually kept overnight-->
+          <!--     abi CodeList 15_VehicleLocation-->
+    </xs:complexType>
+    <xs:complexType name="OccType">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="55"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR35"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Type of occupation-->
+          <!--     abi CodeList 55_Occupation-->
+    </xs:complexType>
+    <xs:complexType name="OffenceCode">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR15"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Offence code-->
+    </xs:complexType>
+    <xs:complexType name="Organisation">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR12"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Motoring organisation the driver is affiliated with-->
+    </xs:complexType>
+    <xs:complexType name="OtherCompanyVehInd">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Does the driver drive a company vehicle?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="OtherCompanyVehSoleUse">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- If the driver drives a company vehicle, are they the only person to drive the company vehicle?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="OtherOwnVehInd">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Does the driver own a vehicle other than the one being insured by this policy?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="OtherOwnVehType">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR44"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- The type of the other owned vehicle the driver owns.-->
+    </xs:complexType>
+    <xs:complexType name="OtherVehInd">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Does the proposer have access to another vehicle not owned by the proposer or anyone on this policy?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="OtherVehProp">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR24"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Who is the proposer on the insurance policy for this 'other vehicle'? E.g. the spouse of the proposer on this policy?-->
+    </xs:complexType>
+    <xs:complexType name="Owner">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="27"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR08"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Who owns the vehicle-->
+          <!--     abi CodeList 27_VehicleOwnerKeeper-->
+    </xs:complexType>
+    <xs:complexType name="PeriodSinceInsuranceUnit">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR29"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Unit of measure for PeriodSinceInsurance-->
+    </xs:complexType>
+    <xs:complexType name="PermittedDrivers">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="134"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR01"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Who will be insured to drive the vehicle. Mandatory information in the first driver node.-->
+          <!--     abi CodeList 134_PermittedDriver-->
+    </xs:complexType>
+    <xs:complexType name="PersonalBus">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Vehicle is used for your business ?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="PrevPayment">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="P02_PREVPAYMENT"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+        <!-- Payment frequency of the previous insurance-->
+    </xs:complexType>
+    <xs:complexType name="PrivateHire">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Vehicle is used for private hire-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="PublicHire">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Vehicle is used for public hire-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="RelationshipToProp">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR13"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- The drivers' relationship to the proposer. Populated for all drivers other than the proposer.-->
+          <!--     abi CodeList 19_RelationshipToProposer-->
+    </xs:complexType>
+    <xs:complexType name="ResUnit">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR29"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Unit of measure for ResPeriod-->
+    </xs:complexType>
+    <xs:complexType name="SampleType">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="39"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR34"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Type of sample-->
+          <!--     abi CodeList 39_AlcoholReadingType-->
+    </xs:complexType>
+    <xs:complexType name="Smoker">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Is the person a smoker ?-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="Soliciting">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Will the vehiclde be used for sales type work-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="Title">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="uQRTL"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Person's Title-->
+    </xs:complexType>
+    <xs:complexType name="TrackerSecurityFitted">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="77"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR37"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Who fitted the security device-->
+          <!--     abi CodeList 77_SecurityDeviceFittedBy-->
+    </xs:complexType>
+    <xs:complexType name="TrackerSecurityMake">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="76"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR96"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Security device manufaturer-->
+          <!--     abi CodeList 76_SecurityDevice-->
+    </xs:complexType>
+    <xs:complexType name="Transmission">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="110"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR42"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Transmission type-->
+          <!--     abi CodeList 110_TransmissionType-->
+    </xs:complexType>
+    <xs:complexType name="WheelKnob">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Does the driver require a wheel knob-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="WhichArm">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR36"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Which arm(s) are affected-->
+    </xs:complexType>
+    <xs:complexType name="WhichLeg">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR36"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Which Leg(s) are affected-->
+    </xs:complexType>
+    <xs:complexType name="Windscreen">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Is windscreen cover required-->
+          <!--     abi CodeList 100_YesNo-->
+    </xs:complexType>
+    <xs:complexType name="SIDistrict">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR83"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Southern Ireland Residence district of the person-->
+    </xs:complexType>
+    <xs:complexType name="RatedSIDistrict">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR83"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- Southern Ireland District where the vehicle is kept overnight-->
+    </xs:complexType>
+    <xs:complexType name="DrvHistPolicy">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR13"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- On whose policy was the driving experience gained ?-->
+    </xs:complexType>
+    <xs:complexType name="DrvHistPolicyType">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR44"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- What type of vehicle was the driving experience gained in?-->
+    </xs:complexType>
+    <xs:complexType name="DrvHistory">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- to store as an indicator question for SI Driving history-->
+    </xs:complexType>
+    <xs:simpleType name="DrvHistInsurer">
+        <xs:restriction base="xs:string"/>
+          <!-- Who was the insurer of the vehicle?-->
+    </xs:simpleType>
+    <xs:complexType name="StepBack">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+          <!-- SI only: Step Back Protection Required-->
+    </xs:complexType>
+    <xs:simpleType name="ContactEmail">
+        <xs:restriction base="xs:string"/>
+          <!-- Contact Email -->
+    </xs:simpleType>
+    <xs:simpleType name="ContactAlternatePhone">
+        <xs:restriction base="xs:string"/>
+          <!-- Contact Alternate Phone -->
+    </xs:simpleType>
+    <xs:simpleType name="ContactTelephone">
+        <xs:restriction base="xs:string"/>
+          <!-- Contact Phone -->
+    </xs:simpleType>
+    <xs:simpleType name="ABICode">
+        <xs:restriction base="xs:string"/>
+          <!-- ABICode of this vehicle and also for Southern Ireland the Insecom '95' car code-->
+    </xs:simpleType>
+    <xs:simpleType name="Address1">
+        <xs:restriction base="xs:string"/>
+          <!-- Address line 1-->
+    </xs:simpleType>
+    <xs:simpleType name="Address2">
+        <xs:restriction base="xs:string"/>
+          <!-- Address line 2-->
+    </xs:simpleType>
+    <xs:simpleType name="Address3">
+        <xs:restriction base="xs:string"/>
+          <!-- Address line 3-->
+    </xs:simpleType>
+    <xs:simpleType name="Address4">
+        <xs:restriction base="xs:string"/>
+          <!-- Address line 4-->
+    </xs:simpleType>
+    <xs:simpleType name="Age">
+        <xs:restriction base="xs:string"/>
+          <!-- Age-->
+    </xs:simpleType>
+    <xs:simpleType name="AgedOver">
+        <xs:restriction base="xs:string"/>
+          <!-- Age of youngest rider/driver-->
+    </xs:simpleType>
+    <xs:simpleType name="AudioValue">
+        <xs:restriction base="xs:string"/>
+          <!-- Value of the audio system-->
+    </xs:simpleType>
+    <xs:complexType name="BusinessMileage">
+        <xs:simpleContent>
+            <xs:restriction base="MileageType"/>
+        </xs:simpleContent>
+          <!-- Business Mileage for the Person -->
+    </xs:complexType>
+    <xs:simpleType name="CarPhoneValue">
+        <xs:restriction base="xs:string"/>
+          <!-- Value of the car phone-->
+    </xs:simpleType>
+    <xs:simpleType name="ClaimDate">
+        <xs:restriction base="xs:string"/>
+          <!-- The date a claim was made-->
+    </xs:simpleType>
+    <xs:simpleType name="ClaimValue">
+        <xs:restriction base="xs:string"/>
+          <!-- What was the total value of the claim-->
+    </xs:simpleType>
+    <xs:simpleType name="ConvictionDate">
+        <xs:restriction base="xs:string"/>
+          <!-- The date of the conviction-->
+    </xs:simpleType>
+    <xs:simpleType name="Country">
+        <xs:restriction base="xs:string"/>
+          <!-- the country identifier-->
+    </xs:simpleType>
+    <xs:simpleType name="CoverDate">
+        <xs:restriction base="xs:string"/>
+          <!-- Cover date as a full date <BR>format: dd/mm/yyyy-->
+    </xs:simpleType>
+    <xs:simpleType name="CoverPeriod">
+        <xs:restriction base="xs:string"/>
+          <!-- period of cover in months-->
+    </xs:simpleType>
+    <xs:simpleType name="CoverTime">
+        <xs:restriction base="xs:string"/>
+          <!-- The time the policy will be on cover-->
+    </xs:simpleType>
+    <xs:complexType name="CurrentMileage">
+        <xs:simpleContent>
+            <xs:restriction base="MileageType"/>
+        </xs:simpleContent>
+          <!-- Current mileage of the vehicle-->
+    </xs:complexType>
+    <xs:simpleType name="Date">
+        <xs:restriction base="xs:string"/>
+          <!-- The date the incident occurred-->
+    </xs:simpleType>
+    <xs:simpleType name="DateMovedToUK">
+        <xs:restriction base="xs:string"/>
+          <!-- The date the person moved to the UK-->
+    </xs:simpleType>
+    <xs:simpleType name="DateOfBirth">
+        <xs:restriction base="xs:string"/>
+          <!-- The Persons date of birth-->
+    </xs:simpleType>
+    <xs:simpleType name="DisqualificationPeriod">
+        <xs:restriction base="xs:string"/>
+          <!-- Conviction disqualification period-->
+    </xs:simpleType>
+    <xs:simpleType name="Doors">
+        <xs:restriction base="xs:string"/>
+          <!-- Number of Doors of this vehicle-->
+    </xs:simpleType>
+    <xs:simpleType name="EngineSize">
+        <xs:restriction base="xs:string"/>
+          <!-- Engine Size in CCs<BR>e.g. 1300 <strong>not</strong>1.3-->
+    </xs:simpleType>
+    <xs:simpleType name="EstimatedValue">
+        <xs:restriction base="xs:string"/>
+          <!-- Estimated Value of vehicle-->
+    </xs:simpleType>
+    <xs:simpleType name="Fine">
+        <xs:restriction base="xs:string"/>
+          <!-- The amount of the fine-->
+    </xs:simpleType>
+    <xs:simpleType name="FirstName">
+        <xs:restriction base="xs:string"/>
+          <!-- The persons first name -->
+    </xs:simpleType>
+    <xs:simpleType name="LicDate">
+        <xs:restriction base="xs:string"/>
+          <!-- Date obtained drving licence-->
+    </xs:simpleType>
+    <xs:simpleType name="LicHeld">
+        <xs:restriction base="xs:string"/>
+          <!-- The number of LicUnitVt units-->
+    </xs:simpleType>
+    <xs:simpleType name="MonthsSincePassPlus">
+        <xs:restriction base="xs:string"/>
+          <!-- Months since pass plus achieved-->
+    </xs:simpleType>
+    <xs:simpleType name="NCBYears">
+        <xs:restriction base="xs:string"/>
+          <!-- Years NCB held-->
+    </xs:simpleType>
+    <xs:simpleType name="NoOfTests">
+        <xs:restriction base="xs:string"/>
+          <!-- Number of driving tests taken-->
+    </xs:simpleType>
+    <xs:simpleType name="OffenceCodeNumber">
+        <xs:restriction base="xs:string"/>
+          <!-- The offence code number-->
+    </xs:simpleType>
+    <xs:simpleType name="OffenceDate">
+        <xs:restriction base="xs:string"/>
+          <!-- Date of the offence-->
+    </xs:simpleType>
+    <xs:simpleType name="OtherCompanyVehDateCeased">
+        <xs:restriction base="xs:string"/>
+          <!-- Date stopped using company car-->
+    </xs:simpleType>
+    <xs:simpleType name="OtherCompanyVehYears">
+        <xs:restriction base="xs:string"/>
+          <!-- How many years of driving a company car-->
+    </xs:simpleType>
+    <xs:simpleType name="OtherNCB">
+        <xs:restriction base="xs:string"/>
+          <!-- Years no claims bonus for this other vehicle-->
+    </xs:simpleType>
+    <xs:simpleType name="OtherOwnVehNCB">
+        <xs:restriction base="xs:string"/>
+          <!-- Number of years no claims accrued on the other owned vehicle owned by this driver-->
+    </xs:simpleType>
+    <xs:simpleType name="OtherVehInsurer">
+        <xs:restriction base="xs:string"/>
+          <!-- Which insurer insures this 'other vehicle' that our proposer has access to?-->
+    </xs:simpleType>
+    <xs:simpleType name="OtherVehNCB">
+        <xs:restriction base="xs:string"/>
+          <!-- Number of years no claims.-->
+    </xs:simpleType>
+    <xs:simpleType name="OvernightPostCode">
+        <xs:restriction base="xs:string"/>
+          <!-- Postcode where the vehicle is kept overnight-->
+    </xs:simpleType>
+    <xs:simpleType name="PassPlusDate">
+        <xs:restriction base="xs:string"/>
+          <!-- Date pass plus achieved-->
+    </xs:simpleType>
+    <xs:complexType name="Penalty">
+        <xs:choice maxOccurs="unbounded">
+            <xs:element name="Date" type="PenaltyDate" minOccurs="0" />
+            <xs:element name="Description" type="PenaltyDescription" minOccurs="0" />
+            <xs:element name="Points" type="Points" minOccurs="0" />
+            <!-- ROI ONLY -->
+        </xs:choice>
+    </xs:complexType>
+    <xs:simpleType name="PenaltyDate">
+        <xs:restriction base="xs:string"/>
+          <!-- The date the incident occurred-->
+    </xs:simpleType>
+    <xs:simpleType name="PercentRecovered">
+        <xs:restriction base="xs:string"/>
+          <!-- Percent of cost of repair recovered from third party's insurance-->
+    </xs:simpleType>
+    <xs:simpleType name="PeriodSinceInsurance">
+        <xs:restriction base="xs:string"/>
+          <!-- Period since last held insurance-->
+    </xs:simpleType>
+    <xs:simpleType name="Points">
+        <xs:restriction base="xs:string"/>
+          <!-- The number of penalty points received-->
+    </xs:simpleType>
+    <xs:simpleType name="PostCode">
+        <xs:restriction base="xs:string"/>
+          <!-- Residence postcode of person-->
+    </xs:simpleType>
+    <xs:simpleType name="PricePaid">
+        <xs:restriction base="xs:string"/>
+          <!-- Price paid when car was purchased-->
+    </xs:simpleType>
+    <xs:complexType name="PrivateMileage">
+        <xs:simpleContent>
+            <xs:restriction base="MileageType"/>
+        </xs:simpleContent>
+          <!-- Private Mileage for the Person-->
+    </xs:complexType>
+    <xs:simpleType name="Product">
+        <xs:restriction base="xs:string"/>
+          <!-- the product identifier-->
+    </xs:simpleType>
+    <xs:simpleType name="PurchaseDate">
+        <xs:restriction base="xs:string"/>
+          <!-- Date of purchase-->
+    </xs:simpleType>
+    <xs:simpleType name="RecordedAgeForQuote">
+        <xs:restriction base="xs:string"/>
+          <!-- Age of person for quote purposes ( required if DOB not known)-->
+    </xs:simpleType>
+    <xs:simpleType name="Registration">
+        <xs:restriction base="xs:string"/>
+          <!-- Vehicle Registration number-->
+    </xs:simpleType>
+    <xs:simpleType name="ResPeriod">
+        <xs:restriction base="xs:string"/>
+          <!-- Residency Period in UK if not born in uk.-->
+    </xs:simpleType>
+    <xs:simpleType name="SampleLevel">
+        <xs:restriction base="xs:string"/>
+          <!-- Sample level-->
+    </xs:simpleType>
+    <xs:simpleType name="Seats">
+        <xs:restriction base="xs:string"/>
+          <!-- Number of Seats in the vehicle-->
+    </xs:simpleType>
+    <xs:simpleType name="Surname">
+        <xs:restriction base="xs:string"/>
+          <!-- The persons Surname -->
+    </xs:simpleType>
+    <xs:simpleType name="TotalVehiclesInHousehold">
+        <xs:restriction base="xs:string"/>
+          <!-- TotalVehiclesInHousehold -->
+    </xs:simpleType>
+    <xs:simpleType name="TPSettlement">
+        <xs:restriction base="xs:string"/>
+          <!-- Total third party claim amount-->
+    </xs:simpleType>
+    <xs:simpleType name="TPValue">
+        <xs:restriction base="xs:string"/>
+          <!-- Thrid party costs-->
+    </xs:simpleType>
+    <xs:simpleType name="Type">
+        <xs:restriction base="xs:string"/>
+          <!-- sub Type of this vehicle (e.g. GLX)-->
+    </xs:simpleType>
+    <xs:simpleType name="YearManufacture">
+        <xs:restriction base="xs:string"/>
+          <!-- The year the vehicle was manufactured-->
+    </xs:simpleType>
+    <xs:simpleType name="VolExcess">
+        <xs:restriction base="xs:string"/>
+          <!-- Voluntary excess -->
+    </xs:simpleType>
+    <xs:simpleType name="DrvHistYearsDriving">
+        <xs:restriction base="xs:string"/>
+          <!-- Contains the number of years driving on the previous policy-->
+    </xs:simpleType>
+    <xs:simpleType name="DrvHistDateEnded">
+        <xs:restriction base="xs:string"/>
+          <!-- Contains the date the driver stopped driving on the other policy-->
+    </xs:simpleType>
+    <xs:complexType name="Conviction">
+        <xs:choice maxOccurs="unbounded">
+            <xs:element name="ConvictionDate" type="ConvictionDate" minOccurs="0"/>
+            <xs:element name="DisqualificationPeriod" type="DisqualificationPeriod" minOccurs="0"/>
+            <xs:element name="DisqualificationPeriodUnit" type="DisqualificationPeriodUnit" minOccurs="0"/>
+            <xs:element name="Fine" type="Fine" minOccurs="0"/>
+            <xs:element name="OffenceCode" type="OffenceCode" minOccurs="0"/>
+            <xs:element name="OffenceCodeNumber" type="OffenceCodeNumber" minOccurs="0"/>
+            <xs:element name="OffenceDate" type="OffenceDate" minOccurs="0"/>
+            <xs:element name="Points" type="Points" minOccurs="0"/>
+            <xs:element name="SampleLevel" type="SampleLevel" minOccurs="0"/>
+            <xs:element name="SampleType" type="SampleType" minOccurs="0"/>
+        </xs:choice>
+    </xs:complexType>
+    <xs:complexType name="Incident">
+        <xs:choice maxOccurs="unbounded">
+            <xs:element name="AtFault" type="AtFault" minOccurs="0"/>
+            <xs:element name="BodilyInj" type="BodilyInj" minOccurs="0"/>
+            <xs:element name="ClaimDate" type="ClaimDate" minOccurs="0"/>
+            <xs:element name="ClaimValue" type="ClaimValue" minOccurs="0"/>
+            <xs:element name="ClmType" type="ClmType" minOccurs="0"/>
+            <xs:element name="Date" type="Date" minOccurs="0"/>
+            <xs:element name="IncidentPolicy" type="IncidentPolicy" minOccurs="0"/>
+            <xs:element name="IncidentType" type="IncidentType" minOccurs="0"/>
+            <xs:element name="NCBAff" type="NCBAff" minOccurs="0"/>
+            <xs:element name="PercentRecovered" type="PercentRecovered" minOccurs="0"/>
+            <xs:element name="TPSettlement" type="TPSettlement" minOccurs="0"/>
+            <xs:element name="TPValue" type="TPValue" minOccurs="0"/>
+        </xs:choice>
+    </xs:complexType>
+    <xs:complexType name="Infirmity">
+        <xs:choice maxOccurs="unbounded">
+            <xs:element name="MiscInfirmity" type="MiscInfirmity" minOccurs="0"/>
+        </xs:choice>
+    </xs:complexType>
+    <xs:complexType name="Medical">
+        <xs:choice maxOccurs="unbounded">
+            <xs:element name="ArmDisease" type="ArmDisease" minOccurs="0"/>
+            <xs:element name="AutosOnly" type="AutosOnly" minOccurs="0"/>
+            <xs:element name="DiabAttacks" type="DiabAttacks" minOccurs="0"/>
+            <xs:element name="DiabControl" type="DiabControl" minOccurs="0"/>
+            <xs:element name="DVLAAdvisable" type="DVLAAdvisable" minOccurs="0"/>
+            <xs:element name="DVLAAdvised" type="DVLAAdvised" minOccurs="0"/>
+            <xs:element name="DVLALicenceIssued" type="DVLALicenceIssued" minOccurs="0"/>
+            <xs:element name="EyeDisease" type="EyeDisease" minOccurs="0"/>
+            <xs:element name="HandControls" type="HandControls" minOccurs="0"/>
+            <xs:element name="HearingDisease" type="HearingDisease" minOccurs="0"/>
+            <xs:element name="LegDisease" type="LegDisease" minOccurs="0"/>
+            <xs:element name="MultipleDisabilities" type="MultipleDisabilities" minOccurs="0"/>
+            <xs:element name="WheelKnob" type="WheelKnob" minOccurs="0"/>
+            <xs:element name="WhichArm" type="WhichArm" minOccurs="0"/>
+            <xs:element name="WhichLeg" type="WhichLeg" minOccurs="0"/>
+        </xs:choice>
+    </xs:complexType>
+    <xs:complexType name="Modification">
+        <xs:choice maxOccurs="unbounded">
+            <xs:element name="Description" type="ModificationDescription" minOccurs="0"/>
+        </xs:choice>
+    </xs:complexType>
+    <xs:complexType name="MotorOrg">
+        <xs:choice maxOccurs="unbounded">
+            <xs:element name="Organisation" type="Organisation" minOccurs="0"/>
+        </xs:choice>
+    </xs:complexType>
+    <xs:complexType name="Occupation">
+        <xs:choice maxOccurs="unbounded">
+            <xs:element name="BusType" type="BusType" minOccurs="0"/>
+            <xs:element name="EmpStat" type="EmpStat" minOccurs="0"/>
+            <xs:element name="FullPart" type="FullPart" minOccurs="0"/>
+            <xs:element name="OccType" type="OccType" minOccurs="0"/>
+        </xs:choice>
+    </xs:complexType>
+    <xs:complexType name="HasPenalty">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="abiListName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="100"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQR19"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+			<!-- ROI ONLY -->
+        </xs:simpleContent>
+    </xs:complexType>
+    <xs:complexType name="Person">
+        <xs:choice maxOccurs="unbounded">
+            <xs:element name="ContactEmail" type="ContactEmail" minOccurs="0"/>
+            <xs:element name="ContactTelephone" type="ContactTelephone" minOccurs="0"/>
+            <xs:element name="ContactAlternatePhone" type="ContactAlternatePhone" minOccurs="0"/>
+            <xs:element name="Address1" type="Address1" minOccurs="0"/>
+            <xs:element name="Address2" type="Address2" minOccurs="0"/>
+            <xs:element name="Address3" type="Address3" minOccurs="0"/>
+            <xs:element name="Address4" type="Address4" minOccurs="0"/>
+            <xs:element name="Age" type="Age" minOccurs="0"/>
+            <xs:element name="AnothersBus" type="AnothersBus" minOccurs="0"/>
+            <xs:element name="BusinessMileage" type="BusinessMileage" minOccurs="0"/>
+            <xs:element name="CarriageOfGoods" type="CarriageOfGoods" minOccurs="0"/>
+            <xs:element name="Commuting" type="Commuting" minOccurs="0"/>
+            <xs:element name="DateMovedToUK" type="DateMovedToUK" minOccurs="0"/>
+            <xs:element name="DateOfBirth" type="DateOfBirth" minOccurs="0"/>
+            <xs:element name="Drinker" type="Drinker" minOccurs="0"/>
+            <xs:element name="DriveOthVehicles" type="DriveOthVehicles" minOccurs="0"/>
+            <xs:element name="DrvStatus" type="DrvStatus" minOccurs="0"/>
+            <xs:element name="EmpBus" type="EmpBus" minOccurs="0"/>
+            <xs:element name="ExtendedUse" type="ExtendedUse" minOccurs="0"/>
+            <xs:element name="FirstName" type="FirstName" minOccurs="0"/>
+            <xs:element name="Gender" type="Gender" minOccurs="0"/>
+            <xs:element name="HasAccidents" type="HasAccidents" minOccurs="0"/>
+            <xs:element name="HasConvictions" type="HasConvictions" minOccurs="0"/>
+            <xs:element name="HasNonMotorConv" type="HasNonMotorConv" minOccurs="0"/>
+            <xs:element name="HomeOwner" type="HomeOwner" minOccurs="0"/>
+            <xs:element name="InfInd" type="InfInd" minOccurs="0"/>
+            <xs:element name="IsDisabled" type="IsDisabled" minOccurs="0"/>
+            <xs:element name="LicCountry" type="LicCountry" minOccurs="0"/>
+            <xs:element name="LicDate" type="LicDate" minOccurs="0"/>
+            <xs:element name="LicHeld" type="LicHeld" minOccurs="0"/>
+            <xs:element name="LicType" type="LicType" minOccurs="0"/>
+            <xs:element name="LicUnit" type="LicUnit" minOccurs="0"/>
+            <xs:element name="MaritalStatus" type="MaritalStatus" minOccurs="0"/>
+            <xs:element name="MonthsSincePassPlus" type="MonthsSincePassPlus" minOccurs="0"/>
+            <xs:element name="NoOfTests" type="NoOfTests" minOccurs="0"/>
+            <xs:element name="OtherCompanyVehDateCeased" type="OtherCompanyVehDateCeased" minOccurs="0"/>
+            <xs:element name="OtherCompanyVehInd" type="OtherCompanyVehInd" minOccurs="0"/>
+            <xs:element name="OtherCompanyVehSoleUse" type="OtherCompanyVehSoleUse" minOccurs="0"/>
+            <xs:element name="OtherCompanyVehYears" type="OtherCompanyVehYears" minOccurs="0"/>
+            <xs:element name="OtherNCB" type="OtherNCB" minOccurs="0"/>
+            <xs:element name="OtherOwnVehInd" type="OtherOwnVehInd" minOccurs="0"/>
+            <xs:element name="OtherOwnVehNCB" type="OtherOwnVehNCB" minOccurs="0"/>
+            <xs:element name="OtherOwnVehType" type="OtherOwnVehType" minOccurs="0"/>
+            <xs:element name="OtherVehInd" type="OtherVehInd" minOccurs="0"/>
+            <xs:element name="OtherVehInsurer" type="OtherVehInsurer" minOccurs="0"/>
+            <xs:element name="OtherVehNCB" type="OtherVehNCB" minOccurs="0"/>
+            <xs:element name="OtherVehProp" type="OtherVehProp" minOccurs="0"/>
+            <xs:element name="PassPlusDate" type="PassPlusDate" minOccurs="0"/>
+            <xs:element name="PersonalBus" type="PersonalBus" minOccurs="0"/>
+            <xs:element name="PostCode" type="PostCode" minOccurs="0"/>
+            <xs:element name="PrivateHire" type="PrivateHire" minOccurs="0"/>
+            <xs:element name="PrivateMileage" type="PrivateMileage" minOccurs="0"/>
+            <xs:element name="PublicHire" type="PublicHire" minOccurs="0"/>
+            <xs:element name="RecordedAgeForQuote" type="RecordedAgeForQuote" minOccurs="0"/>
+            <xs:element name="RelationshipToProp" type="RelationshipToProp" minOccurs="0"/>
+            <xs:element name="ResPeriod" type="ResPeriod" minOccurs="0"/>
+            <xs:element name="ResUnit" type="ResUnit" minOccurs="0"/>
+            <xs:element name="Smoker" type="Smoker" minOccurs="0"/>
+            <xs:element name="Soliciting" type="Soliciting" minOccurs="0"/>
+            <xs:element name="Surname" type="Surname" minOccurs="0"/>
+            <xs:element name="Title" type="Title" minOccurs="0"/>
+            <xs:element name="Conviction" type="Conviction" minOccurs="0" maxOccurs="10"/>
+            <xs:element name="Incident" type="Incident" minOccurs="0" maxOccurs="10"/>
+            <xs:element name="Infirmity" type="Infirmity" minOccurs="0"/>
+            <xs:element name="Medical" type="Medical" minOccurs="0"/>
+            <xs:element name="MotorOrg" type="MotorOrg" minOccurs="0" maxOccurs="2"/>
+            <xs:element name="Occupation" type="Occupation" minOccurs="0" maxOccurs="2"/>
+            <xs:element name="SIDistrict" type="SIDistrict" minOccurs="0"/>
+            <xs:element name="DrvHistPolicy" type="DrvHistPolicy" minOccurs="0"/>
+            <xs:element name="DrvHistPolicyType" type="DrvHistPolicyType" minOccurs="0"/>
+            <xs:element name="DrvHistYearsDriving" type="DrvHistYearsDriving" minOccurs="0"/>
+            <xs:element name="DrvHistDateEnded" type="DrvHistDateEnded" minOccurs="0"/>
+            <xs:element name="DrvHistory" type="DrvHistory" minOccurs="0"/>
+            <xs:element name="DrvHistInsurer" type="DrvHistInsurer" minOccurs="0"/>
+            <xs:element name="HasPenalty" type="HasPenalty" minOccurs="0"/>
+            <xs:element name="Penalty" type="Penalty" minOccurs="0"/>
+        </xs:choice>
+    </xs:complexType>
+    <xs:complexType name="Policy">
+        <xs:choice maxOccurs="unbounded">
+            <xs:element name="CoverDate" type="CoverDate" minOccurs="0"/>
+            <xs:element name="CoverTime" type="CoverTime" minOccurs="0"/>
+            <xs:element name="EverInsured" type="EverInsured" minOccurs="0"/>
+            <xs:element name="HoldingBroker" type="HoldingBroker" minOccurs="0"/>
+            <xs:element name="ImposedTerms" type="ImposedTerms" minOccurs="0"/>
+            <xs:element name="IncreasedPrem" type="IncreasedPrem" minOccurs="0"/>
+            <xs:element name="InsCancelled" type="InsCancelled" minOccurs="0"/>
+            <xs:element name="InsRefused" type="InsRefused" minOccurs="0"/>
+            <xs:element name="PeriodSinceInsurance" type="PeriodSinceInsurance" minOccurs="0"/>
+            <xs:element name="PeriodSinceInsuranceUnit" type="PeriodSinceInsuranceUnit" minOccurs="0"/>
+            <xs:element name="PrevPayment" type="PrevPayment" minOccurs="0"/>
+            <xs:element name="VolExcess" type="VolExcess" minOccurs="0"/>
+            <xs:element name="TotalVehiclesInHousehold" type="TotalVehiclesInHousehold" minOccurs="0"/>
+            <xs:element name="QuoteAndBuy" type="QuoteAndBuy" minOccurs="0"/>
+            <xs:element name="ConsentForSearches" type="ConsentForSearch" minOccurs="0"/>
+        </xs:choice>
+    </xs:complexType>
+    <xs:complexType name="Vehicle">
+        <xs:choice maxOccurs="unbounded">
+            <xs:element name="ABICode" type="ABICode" minOccurs="0"/>
+            <xs:element name="ABSBrakes" type="ABSBrakes" minOccurs="0"/>
+            <xs:element name="AgedOver" type="AgedOver" minOccurs="0"/>
+            <xs:element name="AlarmSecurityFitted" type="AlarmSecurityFitted" minOccurs="0"/>
+            <xs:element name="AlarmSecurityMake" type="AlarmSecurityMake" minOccurs="0"/>
+            <xs:element name="AudioValue" type="AudioValue" minOccurs="0"/>
+            <xs:element name="CarPhoneValue" type="CarPhoneValue" minOccurs="0"/>
+            <xs:element name="Colour" type="Colour" minOccurs="0"/>
+            <xs:element name="CountryOfManufacture" type="CountryOfManufacture" minOccurs="0"/>
+            <xs:element name="CoverType" type="CoverType" minOccurs="0"/>
+            <xs:element name="CurrentMileage" type="CurrentMileage" minOccurs="0"/>
+            <xs:element name="Doors" type="Doors" minOccurs="0"/>
+            <xs:element name="EngineSize" type="EngineSize" minOccurs="0"/>
+            <xs:element name="EstimatedValue" type="EstimatedValue" minOccurs="0"/>
+            <xs:element name="Finish" type="Finish" minOccurs="0"/>
+            <xs:element name="FuelType" type="FuelType" minOccurs="0"/>
+            <xs:element name="HasSecurity" type="HasSecurity" minOccurs="0"/>
+            <xs:element name="ImmobSecurityFitted" type="ImmobSecurityFitted" minOccurs="0"/>
+            <xs:element name="ImmobSecurityMake" type="ImmobSecurityMake" minOccurs="0"/>
+            <xs:element name="Keeper" type="Keeper" minOccurs="0"/>
+            <xs:element name="Lhd" type="Lhd" minOccurs="0"/>
+            <xs:element name="Make" type="VehicleMake" minOccurs="0"/>
+            <xs:element name="Modified" type="Modified" minOccurs="0"/>
+            <xs:element name="NCBCountry" type="NCBCountry" minOccurs="0"/>
+            <xs:element name="NCBProtected" type="NCBProtected" minOccurs="0"/>
+            <xs:element name="NCBType" type="NCBType" minOccurs="0"/>
+            <xs:element name="NCBYears" type="NCBYears" minOccurs="0"/>
+            <xs:element name="NightLocation" type="NightLocation" minOccurs="0"/>
+            <xs:element name="Owner" type="Owner" minOccurs="0"/>
+            <xs:element name="OvernightPostCode" type="OvernightPostCode" minOccurs="0"/>
+            <xs:element name="PermittedDrivers" type="PermittedDrivers" minOccurs="0"/>
+            <xs:element name="PricePaid" type="PricePaid" minOccurs="0"/>
+            <xs:element name="PurchaseDate" type="PurchaseDate" minOccurs="0"/>
+            <xs:element name="Registration" type="Registration" minOccurs="0"/>
+            <xs:element name="Seats" type="Seats" minOccurs="0"/>
+            <xs:element name="TrackerSecurityFitted" type="TrackerSecurityFitted" minOccurs="0"/>
+            <xs:element name="TrackerSecurityMake" type="TrackerSecurityMake" minOccurs="0"/>
+            <xs:element name="Transmission" type="Transmission" minOccurs="0"/>
+            <xs:element name="Type" type="Type" minOccurs="0"/>
+            <xs:element name="Windscreen" type="Windscreen" minOccurs="0"/>
+            <xs:element name="YearManufacture" type="YearManufacture" minOccurs="0"/>
+            <xs:element name="Modification" type="Modification" minOccurs="0" maxOccurs="5"/>
+            <xs:element name="RatedSIDistrict" type="RatedSIDistrict" minOccurs="0"/>
+            <xs:element name="StepBack" type="StepBack" minOccurs="0"/>
+        </xs:choice>
+    </xs:complexType>
+    <xs:complexType name="SiteOrigin">
+        <xs:simpleContent>
+            <xs:restriction base="codeListType">
+                <xs:attribute name="vtName">
+                    <xs:simpleType>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="UQREA"/>
+                        </xs:restriction>
+                    </xs:simpleType>
+                </xs:attribute>
+            </xs:restriction>
+        </xs:simpleContent>
+    </xs:complexType>
+    <xs:complexType name="Risk">
+        <xs:choice maxOccurs="unbounded">
+            <xs:element name="Policy" type="Policy"/>
+            <xs:element name="Person" type="Person" maxOccurs="5"/>
+            <xs:element name="Vehicle" type="Vehicle"/>
+            <xs:element name="SiteOrigin" type="SiteOrigin" minOccurs="0"/>
+            <xs:element name="APMBranch" type="xs:string" minOccurs="0"/>
+        </xs:choice>
+    </xs:complexType>
+    <xs:element name="Risk" type="Risk">
+          <!-- Root Node of the xml -->
+    </xs:element>
+
+    <xs:simpleType name="UQRPP">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="Uvcwtc" ><!-- Using vehicle (car) without test certificate -->
+            </xs:enumeration>
+            <xs:enumeration value="Dvbrdd" ><!-- Driving vehicle before remedying dangerous defect -->
+            </xs:enumeration>
+            <xs:enumeration value="Dddv" ><!-- Driving dangerously defective vehicle -->
+            </xs:enumeration>
+            <xs:enumeration value="Uvwcor" ><!-- Using vehicle without certificate of roadworthiness -->
+            </xs:enumeration>
+            <xs:enumeration value="Bs" ><!-- Bridge strikes, etc -->
+            </xs:enumeration>
+            <xs:enumeration value="Hampwd" ><!-- Holding a mobile phone while driving -->
+            </xs:enumeration>
+            <xs:enumeration value="Do" ><!-- Dangerous overtaking -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftaiaw" ><!-- Failure to act in accordance with a Garda signal -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftsavb" ><!-- Failure to stop a vehicle before stop sign/stop line -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftyrow" ><!-- Failure to yield right of way at a yield sign/line -->
+            </xs:enumeration>
+            <xs:enumeration value="Ccwl" ><!-- Crossing continuous white line -->
+            </xs:enumeration>
+            <xs:enumeration value="Ebdihm" ><!-- Entry by driver into hatched marked area of roadway -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftotl" ><!-- Failure to obey traffic lights -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftotra" ><!-- Failure to obey traffic rules at railway level crossing -->
+            </xs:enumeration>
+            <xs:enumeration value="Dvomat" ><!-- Driving vehicle on motorway against the flow of traffic -->
+            </xs:enumeration>
+            <xs:enumeration value="Dothso" ><!-- Driving on the hard shoulder on a motorway -->
+            </xs:enumeration>
+            <xs:enumeration value="DHoolo" ><!-- Driving HGV on outside lane of a motorway/dualcar -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftdotl" ><!-- Failure to drive on the left hand side of the road -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftoraj" ><!-- Failure to obey requirements at junctions -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftorrr" ><!-- Failure to obey req. regarding reversing of vehicles -->
+            </xs:enumeration>
+            <xs:enumeration value="Doaf" ><!-- Driving on a footpath -->
+            </xs:enumeration>
+            <xs:enumeration value="Doact" ><!-- Driving on a cycle track -->
+            </xs:enumeration>
+            <xs:enumeration value="Fttlwe" ><!-- Failure to turn left when entering a roundabout -->
+            </xs:enumeration>
+            <xs:enumeration value="Doams" ><!-- Driving on a median strip -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftsfsw" ><!-- Failure to stop for school warden sign -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftswrb" ><!-- Failure to stop when required by Garda Siochana -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftladb" ><!-- Failure to leave appropriate distance between vehicles -->
+            </xs:enumeration>
+            <xs:enumeration value="Fty" ><!-- Failure to yield -->
+            </xs:enumeration>
+            <xs:enumeration value="Dwrc" ><!-- Driving without reasonable consideration -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftcwts" ><!-- Failure to comply with traffic signs at junctions -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftcwpt" ><!-- Failure to comply with prohibitory traffic signs -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftcwkl" ><!-- Failure to comply with keep left/keep right signs -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftcwtl" ><!-- Failure to comply with traffic lane markings -->
+            </xs:enumeration>
+            <xs:enumeration value="Ieoaos" ><!-- Illegal entry onto a one-way street -->
+            </xs:enumeration>
+            <xs:enumeration value="Davwu" ><!-- Driving a vehicle when unfit -->
+            </xs:enumeration>
+            <xs:enumeration value="Paviad" ><!-- Parking a vehicle in a dangerous position -->
+            </xs:enumeration>
+            <xs:enumeration value="Bodaaa" ><!-- Breach of duties at an accident -->
+            </xs:enumeration>
+            <xs:enumeration value="S" ><!-- Speeding -->
+            </xs:enumeration>
+            <xs:enumeration value="Dwi" ><!-- Driving without insurance -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftcwfs" ><!-- Failure to comply with front seat belt requirements -->
+            </xs:enumeration>
+            <xs:enumeration value="Ftcwrs" ><!-- Failure to comply with rear seat belt requirements -->
+            </xs:enumeration>
+            <xs:enumeration value="Dftbdc" ><!-- Driver found to be driving carelessly -->
+            </xs:enumeration>
+        </xs:restriction>
+    </xs:simpleType>
+</xs:schema>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="title">
+  <title>Drawing</title>
+  <g fill="none" stroke="#10243E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="13" y="12" width="38" height="40" rx="2" stroke="#10243E"/>
+    <path d="M19 20 L45 20" stroke="#10243E"/>
+    <circle cx="32" cy="34" r="8" stroke="#0B73E0"/>
+    <path d="M24 34 L18 34" stroke="#10243E"/>
+    <path d="M40 34 L46 34" stroke="#10243E"/>
+  </g>
+</svg>

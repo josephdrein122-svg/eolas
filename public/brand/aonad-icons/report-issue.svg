@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="title">
+  <title>Report Issue</title>
+  <g fill="none" stroke="#10243E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 10 L54 50 H10 Z" stroke="#10243E"/>
+    <path d="M32 22 L32 36" stroke="#0B73E0"/>
+    <circle cx="32" cy="43" r="1.8" fill="#0B73E0" stroke="none"/>
+  </g>
+</svg>

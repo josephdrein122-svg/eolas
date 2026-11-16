@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="title">
+  <title>Add Note</title>
+  <g fill="none" stroke="#10243E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="14" y="12" width="34" height="40" rx="3" stroke="#10243E"/>
+    <path d="M21 22 L40 22" stroke="#10243E"/>
+    <path d="M21 29 L37 29" stroke="#10243E"/>
+    <path d="M36 44 L48 32 L52 36 L40 48 L34 50 Z" stroke="#0B73E0"/>
+  </g>
+</svg>

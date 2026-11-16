@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="title">
+  <title>Certificate</title>
+  <g fill="none" stroke="#10243E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="16" y="12" width="32" height="39" rx="3" stroke="#10243E"/>
+    <path d="M22 21 L42 21" stroke="#10243E"/>
+    <path d="M22 28 L39 28" stroke="#10243E"/>
+    <path d="M22 35 L34 35" stroke="#10243E"/>
+    <circle cx="40" cy="42" r="5" stroke="#0B73E0"/>
+    <path d="M37 46 L36 53 L40 50 L44 53 L43 46" stroke="#0B73E0"/>
+  </g>
+</svg>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <Errors>
+        <Error>
+            <Id>3009</Id>
+            <Message>Aggregator Broker Product combination not activated</Message>
+        </Error>
+    </Errors>
+</Response>

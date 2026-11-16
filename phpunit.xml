@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="BROADCAST_CONNECTION" value="null"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite" force="true"/>
+        <env name="DB_DATABASE" value=":memory:" force="true"/>
+        <env name="DB_URL" value="" force="true"/>
+        <env name="DB_HOST" value="" force="true"/>
+        <env name="DB_USERNAME" value="" force="true"/>
+        <env name="DB_PASSWORD" value="" force="true"/>
+        <env name="EOLAS_DEMO_PASSWORD" value="password" force="true"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="ALL_SPORT_PRIVATE_CAR_RATING_PROVIDER" value="nvt" force="true"/>
+        <env name="ALL_SPORT_PRIVATE_CAR_VEHICLE_PROVIDER" value="nvt" force="true"/>
+        <env name="G2I_PRIVATE_CAR_RATING_ENABLED" value="false" force="true"/>
+        <env name="NVT_G2I_QUOTE_URL" value="" force="true"/>
+        <env name="NVT_G2I_USERNAME" value="" force="true"/>
+        <env name="NVT_G2I_PASSWORD" value="" force="true"/>
+        <env name="NVT_G2I_TEST_PRESET" value="false" force="true"/>
+        <env name="NVT_PRIVATE_CAR_ACTIVATED" value="false" force="true"/>
+        <env name="NVT_PRIVATE_CAR_PRODUCT_CODE" value="" force="true"/>
+        <env name="NVT_PRIVATE_CAR_VEHICLE_TYPE" value="" force="true"/>
+        <env name="NVT_PRIVATE_CAR_SOURCE" value="" force="true"/>
+        <env name="NVT_ENABLED" value="false" force="true"/>
+        <env name="NVT_QUOTE_AUTHORISED" value="false" force="true"/>
+        <env name="EOLAS_QUOTE_FIXTURES" value="false" force="true"/>
+        <env name="NVT_VEHICLE_LOOKUP_ENABLED" value="false" force="true"/>
+        <env name="NVT_BASIC_USERNAME" value="" force="true"/>
+        <env name="NVT_BASIC_PASSWORD" value="" force="true"/>
+        <env name="NVT_UAT_QUOTE_URL" value="" force="true"/>
+        <env name="NVT_UAT_ENUMERATION_URL" value="" force="true"/>
+        <env name="NVT_LIVE_ENUMERATION_URL" value="" force="true"/>
+        <env name="HOSTED_QUOTES_EXTERNAL_CALLS" value="false" force="true"/>
+        <env name="HOSTED_QUOTES_ENUMERATION_RETRIEVAL" value="false" force="true"/>
+        <env name="HOSTED_QUOTES_ENVIRONMENT" value="uat" force="true"/>
+        <env name="HOSTED_QUOTES_LIVE_QUOTE_AUTHORISED" value="false" force="true"/>
+        <env name="HOSTED_QUOTES_LOOKUPS" value="false" force="true"/>
+        <env name="HOSTED_QUOTES_MOTOR_XSD" value="" force="true"/>
+        <env name="HOSTED_QUOTES_RIV_REQUESTOR_ID" value="" force="true"/>
+        <env name="HOSTED_QUOTES_RIV_BROKER_REFERENCE" value="" force="true"/>
+        <env name="HOSTED_QUOTES_RIV_BRANCH" value="" force="true"/>
+        <env name="HOSTED_QUOTES_RIV_PRIVATE_CAR_SELECT_LIST" value="" force="true"/>
+        <env name="HOSTED_QUOTES_G2I_REQUESTOR_ID" value="" force="true"/>
+        <env name="HOSTED_QUOTES_G2I_BROKER_REFERENCE" value="" force="true"/>
+        <env name="GETADDRESS_ENABLED" value="false" force="true"/>
+        <env name="GETADDRESS_API_KEY" value="" force="true"/>
+        <env name="IDEAL_POSTCODES_ENABLED" value="false" force="true"/>
+        <env name="IDEAL_POSTCODES_API_KEY" value="" force="true"/>
+        <env name="EOLAS_AI_ENABLED" value="false" force="true"/>
+        <env name="EOLAS_AI_API_KEY" value="" force="true"/>
+        <env name="EOLAS_AI_PROVIDER_APPROVED" value="false" force="true"/>
+        <env name="EOLAS_AI_TRANSMIT" value="none" force="true"/>
+        <env name="EOLAS_AI_APPROVED_CATEGORIES" value="" force="true"/>
+    </php>
+</phpunit>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ $title ?? 'Sign in' }} — {{ config('eolas.name') }}</title>
+    <link rel="icon" href="{{ asset(config('eolas.branding.icon')) }}">
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=dm-sans:400,500,600,700" rel="stylesheet">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body>
+<main class="guest">
+    <section class="card card-pad guest-card">
+        <img src="{{ asset(config('eolas.branding.logo')) }}" alt="{{ config('eolas.name') }}">
+        @if (session('status'))
+            <div class="alert alert-success" role="status">{{ session('status') }}</div>
+        @endif
+        @if ($errors->any())
+            <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
+        @endif
+        @yield('content')
+    </section>
+</main>
+</body>
+</html>

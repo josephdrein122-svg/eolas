@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <List Name="ICVT">
+        <ListItem vt="311" vtCode="hPDI" vtDescription="#1 Scheme HPDI"/>
+        <ListItem vt="11" vtCode="GBFG" vtDescription="(GBFG)Groupama Forces InsFCEDI"/>
+    </List>
+</Response>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="title">
+  <title>Job</title>
+  <g fill="none" stroke="#10243E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="15" y="15" width="34" height="36" rx="3" stroke="#10243E"/>
+    <path d="M23 15 V11 H41 V15" stroke="#10243E"/>
+    <path d="M22 25 L42 25" stroke="#10243E"/>
+    <path d="M22 33 L37 33" stroke="#10243E"/>
+    <path d="M22 41 L34 41" stroke="#0B73E0"/>
+  </g>
+</svg>
