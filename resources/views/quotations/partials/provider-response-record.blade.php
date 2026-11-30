@@ -2,7 +2,7 @@
     <details>
         <summary>Provider response record</summary>
         @if (($privateCarProvider ?? 'open_gi') === 'nvt')
-            <strong>NVT UAT — Private Car</strong>
+            <strong>NVT — Private Car</strong>
             <p>These results came from NVT. They are not a customer-ready All Sport offer and they are not for sale.</p>
         @else
             @php
@@ -20,16 +20,14 @@
                 @php
                     $attemptEnvironment = $attemptResult->response_data['environment'] ?? null;
                     $attemptLabel = $attemptResult->response_data['label'] ?? null;
-                    if (! is_string($attemptLabel) || $attemptLabel === '') {
-                        $attemptLabel = $attemptEnvironment === 'live'
-                            ? 'Open GI Live'
-                            : ($attemptEnvironment === 'uat' ? 'Open GI UAT — Diagnostic Rating' : 'Open GI');
+                    if (! is_string($attemptLabel) || $attemptLabel === '' || str_contains($attemptLabel, 'UAT')) {
+                        $attemptLabel = $attemptEnvironment === 'live' ? 'Open GI Live' : 'Open GI';
                     }
                     $attemptEndpoint = $attemptResult->response_data['endpoint'] ?? null;
                     $submittedPostcodes = $attemptResult->response_data['submitted_postcodes'] ?? null;
                 @endphp
                 <strong>{{ $attemptLabel }}</strong>
-                <p>Attempt {{ $attemptResult->response_data['attempt_number'] ?? 'not stored' }}. Environment: {{ is_string($attemptEnvironment) && $attemptEnvironment !== '' ? $attemptEnvironment : 'not stored on this attempt' }}. Endpoint: {{ is_string($attemptEndpoint) && $attemptEndpoint !== '' ? $attemptEndpoint : 'not stored on this attempt' }}. Recorded {{ uk_datetime($attemptResult->quoted_at) }}.</p>
+                <p>Attempt {{ $attemptResult->response_data['attempt_number'] ?? 'not stored' }}. Environment: {{ $attemptEnvironment === 'live' ? 'Open GI Live' : ($attemptEnvironment === 'uat' ? 'Open GI' : (is_string($attemptEnvironment) && $attemptEnvironment !== '' ? $attemptEnvironment : 'not stored on this attempt')) }}. Endpoint: {{ is_string($attemptEndpoint) && $attemptEndpoint !== '' ? $attemptEndpoint : 'not stored on this attempt' }}. Recorded {{ uk_datetime($attemptResult->quoted_at) }}.</p>
                 @if (filled($attemptResult->reason_code) || filled($attemptResult->reason_text))
                     <p>Provider {{ $attemptResult->reason_code ?: 'code not stored' }}: {{ $attemptResult->reason_text ?: 'message not stored' }}</p>
                 @endif

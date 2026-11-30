@@ -3,7 +3,7 @@
     <div class="auth-shell">
         <section class="auth-panel">
             <a class="auth-brand" href="{{ route('portal.login') }}">
-                <img class="auth-logo" src="{{ asset('brand/eolas-logo.jpg') }}" alt="{{ config('eolas.name') }}">
+                <img class="auth-logo" src="{{ eolas_logo() }}" alt="{{ config('eolas.name') }}">
             </a>
             <div class="auth-intro">
                 <h1>Sign in</h1>
@@ -27,7 +27,7 @@
             </form>
         </section>
         <aside class="auth-showcase">
-            <img class="auth-logo" src="{{ asset('brand/eolas-logo.jpg') }}" alt="">
+            <img class="auth-logo" src="{{ eolas_logo() }}" alt="">
             <p>Policies, documents and messages for your cover, in one place.</p>
         </aside>
     </div>

@@ -19,9 +19,14 @@ class NvtAnswerTranslator
             'ncb_earned_on' => 'NCBType',
             'keeper' => 'Keeper',
             'kept_overnight' => 'VehicleKeptNight',
+            'kept_day' => 'VehicleKeptNight',
+            'owner' => 'Keeper',
             'licensing_authority' => 'TaxiLicenceAuth',
             'marital_status' => 'MaritalStatus',
             'occupation' => 'MainEmploymentCategory',
+            'occupation_code' => 'Occupation',
+            'employment_code' => 'Employer',
+            'legal_type' => 'CompanyType',
             'licence_type' => 'LicenceType',
             'qualification_details' => 'QualificationCode',
         ];
@@ -51,29 +56,35 @@ class NvtAnswerTranslator
     }
 
     /**
-     * @param  array<string, mixed>  $answers
-     * @param  array<string, array<string, string>>  $lists
-     * @return array{answers: array<string, mixed>, unresolved: list<string>}
-     */
-    /**
-     * Daytime location, owner and legal-type labels have no confirmed NVT code.
-     * A three-digit legal type already stored as a code is left unchanged.
+     * A stored label is sent only when it matches a confirmed list.
+     * A three-digit legal type is kept when that list has not been loaded.
      *
      * @param  array<string, mixed>  $answers
+     * @param  array<string, array<string, string>>  $lists
      * @return array{answers: array<string, mixed>, messages: list<string>}
      */
-    public function withoutUnverified(array $answers): array
+    public function withoutUnverified(array $answers, array $lists = []): array
     {
         $messages = [];
 
         foreach ([
-            'kept_day' => 'Where the vehicle is kept during the day',
-            'owner' => 'Registered owner',
-            'legal_type' => 'Proposer legal type',
-        ] as $field => $label) {
+            'kept_day' => ['VehicleKeptNight', 'Where the vehicle is kept during the day'],
+            'owner' => ['Keeper', 'Registered owner'],
+            'legal_type' => ['CompanyType', 'Proposer legal type'],
+        ] as $field => [$type, $label]) {
             $value = trim((string) ($answers[$field] ?? ''));
 
-            if ($value === '' || ($field === 'legal_type' && preg_match('/^\d{3}$/', $value) === 1)) {
+            if ($value === '') {
+                continue;
+            }
+
+            $list = $lists[$type] ?? [];
+
+            if ($list !== [] && $this->code($value, $list) !== null) {
+                continue;
+            }
+
+            if ($list === [] && $field === 'legal_type' && preg_match('/^\d{3}$/', $value) === 1) {
                 continue;
             }
 
@@ -85,6 +96,33 @@ class NvtAnswerTranslator
             'answers' => $answers,
             'messages' => $messages,
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $answers
+     * @return array<string, mixed>
+     */
+    public function prepare(array $answers): array
+    {
+        $code = trim((string) ($answers['abi_code'] ?? ''));
+
+        if ($code === '' || preg_match('/^0+$/', $code) === 1) {
+            $snapshot = json_decode((string) ($answers['vehicle_lookup_snapshot'] ?? ''), true);
+            $fromSnapshot = is_array($snapshot) ? trim((string) ($snapshot['abi_code'] ?? $snapshot['nvt_abi_code'] ?? '')) : '';
+            $answers['abi_code'] = $fromSnapshot !== '' && preg_match('/^0+$/', $fromSnapshot) !== 1 ? $fromSnapshot : '';
+        }
+
+        $sinceBirth = strtolower(trim((string) ($answers['resident_since_birth'] ?? '')));
+
+        if (in_array($sinceBirth, ['yes', 'y'], true)) {
+            $dateOfBirth = trim((string) ($answers['date_of_birth'] ?? ''));
+
+            if ($dateOfBirth !== '') {
+                $answers['resident_date'] = $dateOfBirth;
+            }
+        }
+
+        return $answers;
     }
 
     /**

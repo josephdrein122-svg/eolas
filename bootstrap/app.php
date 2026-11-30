@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\AuthenticateIonadExtension;
+use App\Http\Middleware\EnsureApprovedLoginLocation;
 use App\Http\Middleware\EnsureBrandContext;
 use App\Http\Middleware\EnsureCustomerPortal;
 use App\Http\Middleware\EnsureMfaVerified;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->alias([
+            'location' => EnsureApprovedLoginLocation::class,
             'mfa' => EnsureMfaVerified::class,
             'brand' => EnsureBrandContext::class,
             'permission' => EnsurePermission::class,

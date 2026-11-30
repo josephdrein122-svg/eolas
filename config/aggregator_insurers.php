@@ -1,0 +1,57 @@
+<?php
+
+return [
+    'not_listed' => 'Not Listed',
+
+    /*
+     * Names an agent can record from an aggregator website.
+     * A name here is a selection label, not a statement that the provider quotes every product.
+     */
+    'insurers' => [
+        ['name' => '1st Central', 'aliases' => []],
+        ['name' => 'AA Insurance', 'aliases' => ['AA']],
+        ['name' => 'Acorn Insurance', 'aliases' => ['Acorn']],
+        ['name' => 'Admiral', 'aliases' => []],
+        ['name' => 'Adrian Flux', 'aliases' => []],
+        ['name' => 'Ageas', 'aliases' => []],
+        ['name' => 'Allianz', 'aliases' => []],
+        ['name' => 'Aviva', 'aliases' => []],
+        ['name' => 'AXA', 'aliases' => []],
+        ['name' => 'Be Wiser', 'aliases' => []],
+        ['name' => 'Churchill', 'aliases' => []],
+        ['name' => 'Co-op Insurance', 'aliases' => ['Co-op', 'Coop']],
+        ['name' => 'Darwin', 'aliases' => []],
+        ['name' => 'Diamond', 'aliases' => []],
+        ['name' => 'Direct Line', 'aliases' => []],
+        ['name' => 'Elephant', 'aliases' => []],
+        ['name' => 'esure', 'aliases' => []],
+        ['name' => 'General Accident', 'aliases' => []],
+        ['name' => 'GoSkippy', 'aliases' => ['Go Skippy']],
+        ['name' => 'Hastings Direct', 'aliases' => ['Hastings']],
+        ['name' => 'Hastings Essential', 'aliases' => ['Hastings']],
+        ['name' => 'Hastings Premier', 'aliases' => ['Hastings']],
+        ['name' => 'iGO4', 'aliases' => ['iGo4', 'IGO4']],
+        ['name' => 'John Lewis Insurance', 'aliases' => ['John Lewis']],
+        ['name' => 'LV=', 'aliases' => ['LV', 'Liverpool Victoria']],
+        ['name' => 'Marmalade', 'aliases' => []],
+        ['name' => 'Marshmallow', 'aliases' => []],
+        ['name' => 'One Call Insurance', 'aliases' => ['One Call']],
+        ['name' => "People's Choice", 'aliases' => ['Peoples Choice']],
+        ['name' => 'Policy Expert', 'aliases' => []],
+        ['name' => 'Post Office', 'aliases' => []],
+        ['name' => 'Privilege', 'aliases' => []],
+        ['name' => 'Quote Me Happy', 'aliases' => []],
+        ['name' => 'RAC Insurance', 'aliases' => ['RAC']],
+        ['name' => 'RIAS', 'aliases' => []],
+        ['name' => 'Saga', 'aliases' => []],
+        ['name' => "Sheilas' Wheels", 'aliases' => ['Sheilas Wheels']],
+        ['name' => 'Sterling Insurance', 'aliases' => ['Sterling']],
+        ['name' => 'Swinton', 'aliases' => []],
+        ['name' => 'Swiftcover', 'aliases' => []],
+        ['name' => 'Tesco Insurance', 'aliases' => ['Tesco']],
+        ['name' => 'Ticker', 'aliases' => []],
+        ['name' => 'WiseDriving', 'aliases' => ['Wise Driving']],
+        ['name' => 'Zego', 'aliases' => []],
+        ['name' => 'Zenith Insurance', 'aliases' => ['Zenith']],
+    ],
+];

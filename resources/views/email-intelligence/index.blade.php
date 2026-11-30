@@ -2,8 +2,8 @@
 @section('content')
     <header class="page-header">
         <div>
-            <h1>Email intelligence</h1>
-            <p>Imported underwriting correspondence for this broker. An extracted figure stays provisional until a reviewer verifies it. Ask Eòlas can show that provisional evidence separately, with a warning. It is not a confirmed historical price.</p>
+            <h1>Email intelligence <x-info-tip>An extracted figure stays provisional until a reviewer confirms it. It is not a confirmed insurer price.</x-info-tip></h1>
+            <p>Underwriting correspondence for this brand.</p>
         </div>
     </header>
     @if ($errors->any())

@@ -26,7 +26,7 @@ class GapDemonstrationRater implements ProductRater
 
         return new RatingResult(
             demonstration: true,
-            label: 'Demonstration rate. This is not an insurer quotation.',
+            label: 'Indicative rate. This is not a confirmed insurer quotation.',
             net: $net,
             commission: Money::of('0.00'),
             ipt: $ipt,

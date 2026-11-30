@@ -104,7 +104,7 @@ class QuoteRatingConfigurationTest extends TestCase
             ->assertOk()
             ->assertSee('Private Car rating gaps')
             ->assertSee('Taxi product TX is not used.')
-            ->assertSee('Production Motor rating stays closed.')
+            ->assertSee('Open GI rating stays closed until an authorised administrator requests it.')
             ->assertSee('No RequestorID is configured for this broker.');
     }
 
@@ -123,6 +123,14 @@ class QuoteRatingConfigurationTest extends TestCase
             ->assertSessionHas('status', 'The quotation is missing answers required before NVT can be asked. No request was sent.');
 
         Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'NewBusinessQuote'));
+
+        $recorded = count(Http::recorded());
+
+        $this->actingAs($agent)->get(route('quotations.show', $quotation))
+            ->assertOk()
+            ->assertDontSee('Vehicle use is not in the confirmed NVT list');
+
+        $this->assertCount($recorded, Http::recorded());
 
         $this->actingAs($agent)->get(route('quotations.show', ['quotation' => $quotation, 'section' => 'results']))
             ->assertOk()
@@ -344,6 +352,32 @@ class QuoteRatingConfigurationTest extends TestCase
         ];
         $version->proposal_data = $proposal;
         $version->save();
+    }
+
+    public function test_product_control_is_the_single_setup_list_for_a_manager(): void
+    {
+        $riviera = Brand::query()->where('code', 'RIV')->firstOrFail();
+        $manager = $this->staff('product-manager', $riviera);
+        $agent = $this->staff('sales-agent', $riviera);
+
+        $this->actingAs($manager)->get(route('products.index'))
+            ->assertRedirect(route('product-control.index'));
+
+        $this->actingAs($manager)->get(route('product-control.index'))
+            ->assertOk()
+            ->assertSee('Product Control Centre')
+            ->assertSee('Configure product')
+            ->assertSeeInOrder(['Taxi', 'Courier', 'Private Car'])
+            ->assertSee('private_car')
+            ->assertDontSee('Home')
+            ->assertDontSee('GAP')
+            ->assertDontSee('Wedding')
+            ->assertDontSee('Commercial')
+            ->assertDontSee(route('products.index'));
+
+        $this->actingAs($agent)->get(route('products.index'))
+            ->assertOk()
+            ->assertSee('Products');
     }
 
     private function staff(string $role, Brand $brand): User

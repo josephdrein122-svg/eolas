@@ -3,22 +3,23 @@
     @if (! empty($quoteSelection))
         <p class="quote-dock-note">
             <strong>Selected: {{ $quoteSelection->insurer_name }} — {{ money((string) $quoteSelection->annual_premium) }}</strong>
+            @php
+                $dockOption = $quoteSelection->option;
+                $dockPrices = $customerPrices ?? app(\App\Services\Commercial\QuotedCustomerPrice::class);
+                $dockPrice = $dockOption ? $dockPrices->display($dockOption) : null;
+            @endphp
+            @if (is_array($dockPrice) && ($dockPrice['price']['pending_approval'] ?? false) === true)
+                <span>{{ money($dockPrice['price']['proposed_price'] ?? $dockPrice['amount']) }} — Proposed. {{ $dockPrice['price']['fee_label'] ?? 'Awaiting manager approval' }}</span>
+            @elseif (is_array($dockPrice) && filled($dockPrice['price']['fee_label'] ?? null))
+                <span>{{ $dockPrice['price']['fee_label'] }}</span>
+            @endif
             @if (! empty($selectionNeedsReview))
                 <span>This selection is from an earlier rating and needs review before it is treated as current.</span>
             @endif
         </p>
         <div class="quote-dock-actions">
             <a class="btn" href="{{ route('quotations.purchase', $quotation) }}">Continue to purchase</a>
-            @if (! empty($simulateHandoff) && auth()->user()?->hasPermission('quotes.create'))
-                <form method="post" action="{{ route('quotations.handoff', $quotation) }}">
-                    @csrf
-                    <input type="hidden" name="kind" value="selected_insurer">
-                    <input type="hidden" name="confirmed" value="1">
-                    <button class="btn btn-primary" type="submit">Send to Broker</button>
-                </form>
-            @else
-                <button class="btn btn-primary" type="button" disabled>Send to Broker</button>
-            @endif
+            @include('quotations.partials.open-gi-action', ['label' => 'Send to Broker', 'class' => 'btn btn-primary'])
         </div>
     @else
         <p class="quote-dock-note"><strong>No insurer selected</strong></p>

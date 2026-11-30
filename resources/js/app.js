@@ -123,7 +123,37 @@ const showAssistant = () => {
     if (title && selectedOption) {
         title.textContent = selectedOption.textContent?.replace(' (unavailable)', '') || 'Ask Eòlas';
     }
+
+    const quoteFind = document.querySelector('[data-ai-quote-find]');
+
+    if (quoteFind instanceof HTMLElement) {
+        quoteFind.hidden = selected !== 'sales';
+    }
+
+    const messages = document.querySelector('[data-ai-fab-messages]');
+    const summary = document.querySelector('[data-ai-fab-agent-summary]');
+
+    if (messages instanceof HTMLElement) {
+        messages.hidden = selected === 'script';
+    }
+
+    if (summary instanceof HTMLElement) {
+        summary.hidden = selected === 'script';
+    }
 };
+
+document.querySelectorAll('[data-ai-agent-open]').forEach((button) => {
+    button.addEventListener('click', () => {
+        const key = button.getAttribute('data-ai-agent-open') ?? '';
+
+        if (assistantSelect instanceof HTMLSelectElement && key !== '') {
+            assistantSelect.value = key;
+        }
+
+        showAssistant();
+        openAiDialog();
+    });
+});
 
 assistantSelect?.addEventListener('change', showAssistant);
 showAssistant();
@@ -223,6 +253,28 @@ document.querySelectorAll('[data-ai-fab-form]').forEach((form) => {
                 : [sayable, ...extra].filter(Boolean).join('\n\n');
             appendAiMessage('assistant', reply || 'No reply was returned.');
 
+            if (Array.isArray(payload?.actions)) {
+                payload.actions.forEach((action) => {
+                    if (!action || typeof action.confirm_url !== 'string' || typeof action.label !== 'string') {
+                        return;
+                    }
+
+                    const confirm = document.createElement('form');
+                    confirm.method = 'post';
+                    confirm.action = action.confirm_url;
+                    const csrf = document.createElement('input');
+                    csrf.type = 'hidden';
+                    csrf.name = '_token';
+                    csrf.value = token ?? '';
+                    const button = document.createElement('button');
+                    button.type = 'submit';
+                    button.className = 'btn';
+                    button.textContent = action.label;
+                    confirm.append(csrf, button);
+                    document.querySelector('[data-ai-fab-messages]')?.append(confirm);
+                });
+            }
+
             if (question instanceof HTMLTextAreaElement) {
                 question.value = '';
             }
@@ -242,10 +294,10 @@ document.querySelectorAll('[data-quotation-search]').forEach((input) => {
 
     input.addEventListener('input', () => {
         window.clearTimeout(timer);
-        const form = input.closest('form');
-        const results = form?.querySelector('[data-quotation-results]');
+        const form = document.getElementById('ai-fab-sales');
+        const results = document.querySelector('[data-quotation-results]');
 
-        if (!(input instanceof HTMLInputElement) || !(results instanceof HTMLElement)) {
+        if (!(input instanceof HTMLInputElement) || !(form instanceof HTMLFormElement) || !(results instanceof HTMLElement)) {
             return;
         }
 
@@ -330,14 +382,41 @@ document.querySelectorAll('[data-tabs]').forEach((tabs) => {
     });
 });
 
-document.querySelectorAll('[data-open]').forEach((button) => {
-    button.addEventListener('click', () => {
-        document.getElementById(button.dataset.open)?.classList.add('open');
-    });
-});
+document.addEventListener('click', (event) => {
+    const open = event.target instanceof Element ? event.target.closest('[data-open]') : null;
 
-document.querySelectorAll('[data-close]').forEach((button) => {
-    button.addEventListener('click', () => button.closest('.modal, .drawer')?.classList.remove('open'));
+    if (open instanceof HTMLElement) {
+        document.getElementById(open.dataset.open ?? '')?.classList.add('open');
+    }
+
+    const close = event.target instanceof Element ? event.target.closest('[data-close]') : null;
+
+    if (close instanceof HTMLElement) {
+        close.closest('.modal, .drawer')?.classList.remove('open');
+    }
+
+    const tab = event.target instanceof Element ? event.target.closest('[data-shortlist-tab]') : null;
+
+    if (! (tab instanceof HTMLButtonElement)) {
+        return;
+    }
+
+    const card = tab.closest('.approach-panel');
+
+    if (! (card instanceof HTMLElement)) {
+        return;
+    }
+
+    const name = tab.dataset.shortlistTab ?? 'send';
+
+    card.querySelectorAll('[data-shortlist-tab]').forEach((button) => {
+        button.classList.toggle('is-current', button === tab);
+    });
+    card.querySelectorAll('[data-shortlist-panel]').forEach((panel) => {
+        if (panel instanceof HTMLElement) {
+            panel.hidden = panel.dataset.shortlistPanel !== name;
+        }
+    });
 });
 
 document.addEventListener('keydown', (event) => {
@@ -520,18 +599,25 @@ const syncConditionalFields = () => {
         row.dataset.showWhenFields = row.dataset.showWhenField ?? '';
         row.dataset.showWhenValues = row.dataset.showWhenValue ?? '';
     });
-    document.querySelectorAll('[data-show-when-fields]').forEach((row) => {
+    document.querySelectorAll('[data-show-when-fields], [data-show-unless-values]').forEach((row) => {
         if (!(row instanceof HTMLElement)) {
             return;
         }
 
         const names = (row.dataset.showWhenFields ?? '').split(',').map((name) => name.trim()).filter(Boolean);
         const expected = (row.dataset.showWhenValues ?? '').split(',').map((value) => value.trim()).filter(Boolean);
-        const visible = names.some((name) => {
+        let visible = names.length === 0 || names.some((name) => {
             const chosen = fieldValue(name);
 
             return expected.includes(chosen) || (expected.includes('yes') && chosen === 'Y');
         });
+        const blocked = (row.dataset.showUnlessValues ?? '').split(',').map((value) => value.trim()).filter(Boolean);
+
+        if (visible && blocked.length > 0) {
+            const chosen = fieldValue(row.dataset.showUnlessField ?? '');
+            visible = chosen !== '' && !blocked.includes(chosen);
+        }
+
         row.hidden = !visible;
         row.querySelectorAll('input, select, textarea').forEach((input) => {
             if (input instanceof HTMLInputElement || input instanceof HTMLSelectElement || input instanceof HTMLTextAreaElement) {
@@ -546,7 +632,7 @@ const syncConditionalFields = () => {
 };
 
 const answerFilled = (field) => {
-    const radios = [...field.querySelectorAll('input[type="radio"]')].filter((input) => !input.disabled && !input.name.startsWith('country_mode_'));
+    const radios = [...field.querySelectorAll('input[type="radio"]')].filter((input) => !input.disabled && !input.name.startsWith('country_mode_') && !input.name.startsWith('code_mode_'));
     if (radios.length > 0) {
         return radios.some((input) => input.checked && input.value !== '');
     }
@@ -592,6 +678,38 @@ const paintFieldState = (field) => {
 
 const paintQuoteFields = (scope = document) => {
     scope.querySelectorAll('.field').forEach((field) => paintFieldState(field));
+};
+
+const syncCodeShortcuts = (scope = document) => {
+    scope.querySelectorAll('[data-code-shortcut]').forEach((choice) => {
+        const selected = choice.querySelector('input:checked');
+        const field = choice.closest('.field');
+        const list = field?.querySelector('[data-code-shortcut-list]');
+        const select = list?.querySelector('select');
+        const preset = field?.querySelector('[data-code-shortcut-preset]');
+        const other = selected instanceof HTMLInputElement && selected.value === 'other';
+        const code = choice.dataset.codeShortcutValue ?? '';
+
+        if (list instanceof HTMLElement) {
+            list.hidden = !other;
+        }
+
+        if (select instanceof HTMLSelectElement) {
+            select.disabled = !other;
+
+            if (!other && code !== '') {
+                select.value = code;
+            }
+        }
+
+        if (preset instanceof HTMLInputElement) {
+            preset.disabled = other || !(selected instanceof HTMLInputElement);
+
+            if (!preset.disabled) {
+                preset.value = code;
+            }
+        }
+    });
 };
 
 const syncCountryChoices = (scope = document) => {
@@ -654,12 +772,16 @@ const syncMileage = () => {
     }
 
     const taxi = Boolean(document.querySelector('[data-product="taxi"]'));
-    const split = taxi || usageIsBusiness() || ['employer_business', 'personal_business', 'another_business', 'carriage_of_goods', 'extended_use']
-        .some((name) => ['yes', 'y'].includes(fieldValue(name).toLowerCase()));
+    const usage = document.querySelector('[name="usage"], [name="risk[usage]"]');
+    const usageCode = usage instanceof HTMLSelectElement || usage instanceof HTMLInputElement ? usage.value.trim().toUpperCase() : '';
+    const usageLabel = usage instanceof HTMLSelectElement ? (usage.selectedOptions[0]?.textContent ?? '').trim().toLowerCase() : usageCode.toLowerCase();
+    const taxiPleasure = usageCode === '' || usageCode === 'SDP' || usageCode === 'SDPC' || usageLabel.includes('pleasure only') || usageLabel.includes('commuting to a single place of work');
+    const split = taxi ? !taxiPleasure : (usageIsBusiness() || ['employer_business', 'personal_business', 'another_business', 'carriage_of_goods', 'extended_use']
+        .some((name) => ['yes', 'y'].includes(fieldValue(name).toLowerCase())));
     ['private_mileage', 'business_mileage'].forEach((name) => {
         const field = mileageInput(name)?.closest('.field');
 
-        if (!(field instanceof HTMLElement) || taxi) {
+        if (!(field instanceof HTMLElement)) {
             return;
         }
 
@@ -675,7 +797,7 @@ const syncMileage = () => {
     const annual = Number(annualText);
     const annualReady = annualText !== '' && Number.isInteger(annual) && annual >= 0;
 
-    if (!split && annualReady && mileageEdited !== '') {
+    if (!split && !taxi && annualReady && mileageEdited !== '') {
         setMileage('private_mileage', String(annual));
         setMileage('business_mileage', '0');
     } else if (split && annualReady && mileageEdited !== '') {
@@ -715,6 +837,7 @@ document.addEventListener('change', (event) => {
     syncConditionalFields();
     syncMileage();
     syncCountryChoices();
+    syncCodeShortcuts();
     const field = event.target instanceof Element ? event.target.closest('.field') : null;
 
     if (field instanceof HTMLElement) {
@@ -725,6 +848,7 @@ document.addEventListener('change', (event) => {
 syncConditionalFields();
 syncMileage();
 syncCountryChoices();
+syncCodeShortcuts();
 paintQuoteFields();
 
 document.addEventListener('submit', (event) => {
@@ -848,8 +972,21 @@ const fillVehicle = (vehicle) => {
         const raw = vehicle[name] ? String(vehicle[name]) : '';
 
         if (name === 'abi_code') {
+            const code = String(vehicle.abi_code || vehicle.nvt_abi_code || '').trim();
+            const usable = /^0+$/.test(code) ? '' : code;
+
             if (input instanceof HTMLSelectElement) {
-                matchVehicleOption(input, raw);
+                if (usable !== '') {
+                    matchVehicleOption(input, usable);
+                }
+
+                return;
+            }
+
+            if (input instanceof HTMLInputElement && input.value !== usable) {
+                input.value = usable;
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                input.dispatchEvent(new Event('change', { bubbles: true }));
             }
 
             return;
@@ -1315,6 +1452,7 @@ const replaceQuoteWorkspace = (html, clearCache, recordHistory = true) => {
     syncConditionalFields();
     syncMileage();
     syncCountryChoices(incoming);
+    syncCodeShortcuts(incoming);
     paintQuoteFields(incoming);
 
     const url = incoming.dataset.quoteUrl;
@@ -2407,7 +2545,10 @@ const enhanceQuoteSelect = (select) => {
         const needle = query.trim().toLowerCase();
         list.replaceChildren();
         [...select.options].forEach((option) => {
-            if (option.value === '' || (needle !== '' && !option.text.toLowerCase().includes(needle))) {
+            const haystack = `${option.text} ${option.dataset.search ?? ''}`.toLowerCase();
+            const alwaysVisible = option.dataset.always === '1';
+
+            if (option.value === '' || (needle !== '' && !alwaysVisible && !haystack.includes(needle))) {
                 return;
             }
 
@@ -2462,8 +2603,13 @@ const enhanceQuoteSelect = (select) => {
             const match = [...select.options].find((option) => option.value !== '' && option.text.toLowerCase() === input.value.trim().toLowerCase());
 
             if (match) {
+                const changed = select.value !== match.value;
                 select.value = match.value;
                 input.value = match.text;
+
+                if (changed) {
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                }
             } else {
                 input.value = selectedText();
             }
@@ -2975,13 +3121,132 @@ const markQuoteJumps = () => {
     });
 };
 
+const wirePlacementTabs = (scope) => {
+    scope.querySelectorAll('[data-placement-tabs]').forEach((board) => {
+        if (!(board instanceof HTMLElement) || board.dataset.placementReady === '1') {
+            return;
+        }
+
+        board.dataset.placementReady = '1';
+
+        const show = (name) => {
+            board.querySelectorAll('[data-placement-panel]').forEach((panel) => {
+                if (!(panel instanceof HTMLElement)) {
+                    return;
+                }
+
+                const open = panel.dataset.placementPanel === name;
+                panel.hidden = ! open;
+
+                const target = panel.dataset.placementSrc
+                    ? panel
+                    : panel.querySelector('[data-placement-src]');
+
+                if (open && target instanceof HTMLElement && target.dataset.placementSrc && target.dataset.loaded !== '1') {
+                    target.dataset.loaded = '1';
+                    target.setAttribute('aria-busy', 'true');
+                    fetch(target.dataset.placementSrc, { headers: { Accept: 'text/html' } })
+                        .then((response) => (response.ok ? response.text() : Promise.reject()))
+                        .then((html) => {
+                            target.innerHTML = html;
+                            wireMarketPickers(target);
+                            wireQuoteBoards(target);
+
+                            if (board.dataset.scrollTarget === 'insurer-quotations') {
+                                revealInsurerQuotations();
+                            }
+                        })
+                        .catch(() => {
+                            target.dataset.loaded = '0';
+                            target.textContent = 'This section could not be loaded. Try the tab again.';
+                        })
+                        .finally(() => {
+                            target.removeAttribute('aria-busy');
+                        });
+                }
+            });
+            board.querySelectorAll('[data-placement-tab]').forEach((tab) => {
+                if (tab instanceof HTMLElement) {
+                    tab.setAttribute('aria-selected', tab.dataset.placementTab === name ? 'true' : 'false');
+                }
+            });
+        };
+
+        const revealInsurerQuotations = () => {
+            const target = board.querySelector('#insurer-quotations');
+
+            if (! (target instanceof HTMLElement)) {
+                return false;
+            }
+
+            delete board.dataset.scrollTarget;
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            target.classList.add('is-focused');
+            window.setTimeout(() => target.classList.remove('is-focused'), 1600);
+
+            return true;
+        };
+
+        board.querySelectorAll('[data-placement-tab]').forEach((tab) => {
+            tab.addEventListener('click', () => {
+                if (tab instanceof HTMLElement && tab.dataset.placementTab) {
+                    show(tab.dataset.placementTab);
+                }
+            });
+        });
+        scope.querySelectorAll('a[href="#insurer-quotations"]').forEach((link) => {
+            if (link.dataset.quoteJumpReady === '1') {
+                return;
+            }
+
+            link.dataset.quoteJumpReady = '1';
+            link.addEventListener('click', (event) => {
+                event.preventDefault();
+                board.dataset.scrollTarget = 'insurer-quotations';
+                show('quotes');
+                revealInsurerQuotations();
+            });
+        });
+        scope.querySelectorAll('a[href="#open-gi-transfer"]').forEach((link) => {
+            link.addEventListener('click', (event) => {
+                event.preventDefault();
+                show('opengi');
+            });
+        });
+
+        if (window.location.hash === '#insurer-quotations') {
+            board.dataset.scrollTarget = 'insurer-quotations';
+        }
+
+        const selected = board.querySelector('[data-placement-tab][aria-selected="true"]');
+
+        if (selected instanceof HTMLElement && selected.dataset.placementTab) {
+            const panel = board.querySelector(`[data-placement-panel="${selected.dataset.placementTab}"]`);
+
+            if (panel instanceof HTMLElement && (panel.dataset.placementSrc || panel.querySelector('[data-placement-src]'))) {
+                show(selected.dataset.placementTab);
+            }
+        }
+
+        if (window.location.hash === '#open-gi-transfer') {
+            show('opengi');
+        }
+
+        if (window.location.hash === '#insurer-quotations') {
+            show('quotes');
+            revealInsurerQuotations();
+        }
+    });
+};
+
 const enhanceQuoteWorkspace = (scope) => {
     if (!(scope instanceof Element)) {
         return;
     }
 
-    scope.querySelectorAll('select:not([data-results-sort]):not([data-results-filter])').forEach((select) => enhanceQuoteSelect(select));
-    scope.querySelectorAll('input[type="date"]').forEach((input) => enhanceQuoteDate(input));
+    wirePlacementTabs(scope);
+    scope.querySelectorAll('select:not([data-results-sort]):not([data-results-filter]):not([data-plain])').forEach((select) => enhanceQuoteSelect(select));
+    scope.querySelectorAll('input[type="date"]:not([data-plain])').forEach((input) => enhanceQuoteDate(input));
     wireQuoteResults(scope);
     syncQuoteDock(scope);
     markQuoteJumps();
@@ -3338,24 +3603,33 @@ document.querySelectorAll('[data-nav-group-toggle]').forEach((button) => {
 
 const userModal = document.querySelector('[data-user-modal]');
 const userForm = document.querySelector('[data-user-form]');
-const permissionMap = (() => {
-    const source = document.querySelector('[data-role-permissions]');
-
-    if (!(source instanceof HTMLScriptElement) || source.textContent === null || source.textContent.trim() === '') {
-        return {};
+const describeRole = (select) => {
+    if (!(select instanceof HTMLSelectElement)) {
+        return;
     }
 
-    try {
-        return JSON.parse(source.textContent);
-    } catch {
-        return {};
+    const summary = select.closest('.field')?.querySelector('[data-role-summary]');
+    const option = select.selectedOptions[0];
+
+    if (summary) {
+        summary.textContent = option?.dataset.description || 'Choose the work this person does.';
     }
-})();
+};
 
-const permissionText = (roleId) => {
-    const names = permissionMap[roleId];
+const ensureCurrentRole = (select, user) => {
+    if (!(select instanceof HTMLSelectElement) || !user?.role_id) {
+        return;
+    }
 
-    return Array.isArray(names) && names.length > 0 ? names.join(', ') : 'This role has no listed permissions.';
+    const value = String(user.role_id);
+
+    if (select.querySelector(`option[value="${CSS.escape(value)}"]`)) {
+        return;
+    }
+
+    const option = new Option(`${user.role_name || 'Current role'} (current role)`, value);
+    option.dataset.description = user.role_description || 'This is the role already on the account.';
+    select.add(option);
 };
 
 const fillUserForm = (user) => {
@@ -3384,7 +3658,10 @@ const fillUserForm = (user) => {
     write('email', user.email);
     write('job_title', user.job_title);
     write('status', user.status);
+    const roleSelect = userForm.querySelector('[data-user-role]');
+    ensureCurrentRole(roleSelect, user);
     write('role_id', user.role_id);
+    describeRole(roleSelect);
 
     const chosen = (values) => (Array.isArray(values) ? values.map(String) : []);
     const brands = chosen(user.brand_ids);
@@ -3401,20 +3678,17 @@ const fillUserForm = (user) => {
         }
     });
 
-    const permissions = document.querySelector('[data-user-permissions]');
+    const location = userForm.querySelector('[data-user-location]');
 
-    if (permissions) {
-        permissions.textContent = permissionText(user.role_id);
+    if (location instanceof HTMLInputElement) {
+        location.checked = user.requires_approved_location !== true;
     }
+
 };
 
-document.querySelector('[data-user-role]')?.addEventListener('change', (event) => {
-    const permissions = document.querySelector('[data-user-permissions]');
-    const field = event.target;
-
-    if (permissions && field instanceof HTMLSelectElement) {
-        permissions.textContent = permissionText(field.value);
-    }
+document.querySelectorAll('[data-user-role], [data-create-roles]').forEach((select) => {
+    select.addEventListener('change', () => describeRole(select));
+    describeRole(select);
 });
 
 document.querySelectorAll('[data-open-user]').forEach((button) => {
@@ -3461,10 +3735,9 @@ document.querySelector('[data-user-reset]')?.addEventListener('submit', (event) 
 
 if (userModal instanceof HTMLDialogElement && userModal.dataset.open === '1' && !userModal.open) {
     const role = userForm instanceof HTMLFormElement ? userForm.elements.namedItem('role_id') : null;
-    const permissions = document.querySelector('[data-user-permissions]');
 
-    if (permissions && role instanceof HTMLSelectElement) {
-        permissions.textContent = permissionText(role.value);
+    if (role instanceof HTMLSelectElement) {
+        describeRole(role);
     }
 
     userModal.showModal();
@@ -3489,3 +3762,917 @@ document.querySelectorAll('[data-close-create]').forEach((button) => {
 if (createModal instanceof HTMLDialogElement && createModal.dataset.open === '1' && !createModal.open) {
     createModal.showModal();
 }
+
+const locationModal = document.querySelector('[data-location-modal]');
+const locationForm = document.querySelector('[data-location-form]');
+
+const openLocation = (details) => {
+    if (!(locationModal instanceof HTMLDialogElement) || !(locationForm instanceof HTMLFormElement)) {
+        return;
+    }
+
+    const title = locationModal.querySelector('[data-location-title]');
+    const name = locationForm.elements.namedItem('location_name');
+    const ip = locationForm.elements.namedItem('public_ip');
+    const status = locationForm.elements.namedItem('status');
+    const method = locationForm.querySelector('[name="_method"]');
+
+    if (title) {
+        title.textContent = details.url ? 'Edit approved location' : 'Add approved location';
+    }
+
+    if (name instanceof HTMLInputElement) {
+        name.value = details.name || '';
+    }
+
+    if (ip instanceof HTMLInputElement) {
+        ip.value = details.ip || '';
+    }
+
+    if (status instanceof HTMLSelectElement) {
+        status.value = details.status || 'active';
+    }
+
+    if (details.url) {
+        locationForm.action = details.url;
+
+        if (!(method instanceof HTMLInputElement)) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = '_method';
+            input.value = 'PUT';
+            locationForm.append(input);
+        }
+    } else {
+        locationForm.action = locationForm.dataset.store || locationForm.action;
+
+        if (method instanceof HTMLInputElement) {
+            method.remove();
+        }
+    }
+
+    if (!locationModal.open) {
+        locationModal.showModal();
+    }
+};
+
+document.querySelector('[data-open-location]')?.addEventListener('click', () => {
+    openLocation({});
+});
+
+document.querySelector('[data-use-current-ip]')?.addEventListener('click', (event) => {
+    const button = event.currentTarget;
+
+    if (button instanceof HTMLButtonElement) {
+        openLocation({ name: 'Current location', ip: button.dataset.ip || '', status: 'active' });
+    }
+});
+
+const publicIp = document.querySelector('[data-public-ip-value]');
+
+if (publicIp && window.location.hostname === '127.0.0.1') {
+    fetch('https://api.ipify.org')
+        .then((response) => response.text())
+        .then((ip) => {
+            const address = ip.trim();
+
+            if (!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(address) && !address.includes(':')) {
+                return;
+            }
+
+            publicIp.textContent = address;
+            const button = document.querySelector('[data-use-current-ip]');
+
+            if (button instanceof HTMLButtonElement) {
+                button.dataset.ip = address;
+            }
+        })
+        .catch(() => {});
+}
+
+document.querySelectorAll('[data-edit-location]').forEach((button) => {
+    button.addEventListener('click', () => {
+        if (!(button instanceof HTMLButtonElement)) {
+            return;
+        }
+
+        openLocation({
+            url: button.dataset.url,
+            name: button.dataset.name,
+            ip: button.dataset.ip,
+            status: button.dataset.status,
+        });
+    });
+});
+
+document.querySelectorAll('[data-close-location]').forEach((button) => {
+    button.addEventListener('click', () => {
+        if (locationModal instanceof HTMLDialogElement) {
+            locationModal.close();
+        }
+    });
+});
+
+if (locationModal instanceof HTMLDialogElement && locationModal.dataset.open === '1' && !locationModal.open) {
+    locationModal.showModal();
+}
+
+document.querySelectorAll('[data-aggregator-form]').forEach((form) => {
+    const compulsory = form.querySelector('[data-excess="compulsory"]');
+    const voluntary = form.querySelector('[data-excess="voluntary"]');
+    const total = form.querySelector('[data-excess="total"]');
+    const money = (value) => {
+        const text = String(value ?? '').trim();
+
+        if (text === '') {
+            return 0;
+        }
+
+        return /^\d+(\.\d{1,2})?$/.test(text) ? Number(text) : null;
+    };
+    const recalculate = () => {
+        if (!(total instanceof HTMLInputElement)) {
+            return;
+        }
+
+        const left = money(compulsory instanceof HTMLInputElement ? compulsory.value : '');
+        const right = money(voluntary instanceof HTMLInputElement ? voluntary.value : '');
+
+        const amount = (left + right).toFixed(2);
+        total.value = left === null || right === null ? '' : (total.name ? amount : `£${amount}`);
+    };
+
+    compulsory?.addEventListener('input', recalculate);
+    voluntary?.addEventListener('input', recalculate);
+    recalculate();
+
+    const insurer = form.querySelector('[data-agg-insurer]');
+    const notes = form.querySelector('[data-agg-notes]');
+    const notice = form.querySelector('.agg-not-listed');
+    const applyNotListed = (focusNotes) => {
+        const notListed = insurer instanceof HTMLSelectElement && insurer.value.toLowerCase() === 'not listed';
+
+        if (notice instanceof HTMLElement) {
+            notice.hidden = !notListed;
+        }
+
+        if (notes instanceof HTMLTextAreaElement) {
+            notes.required = notListed;
+
+            if (notListed && focusNotes) {
+                notes.focus();
+            }
+        }
+    };
+
+    insurer?.addEventListener('change', () => applyNotListed(true));
+    applyNotListed(false);
+});
+
+document.querySelectorAll('[data-response-form]').forEach((form) => {
+    const toggle = form.querySelector('[data-quote-received]');
+    const panel = form.querySelector('[data-response-panel]');
+    const status = form.querySelector('[data-response-status]');
+    const priced = form.querySelector('[data-response-priced]');
+    const premium = form.querySelector('[data-response-premium]');
+    const sync = () => {
+        const open = ! (toggle instanceof HTMLInputElement) || toggle.checked;
+        const quoted = status instanceof HTMLSelectElement && status.value === 'quoted';
+
+        if (panel instanceof HTMLElement) {
+            panel.hidden = !open;
+        }
+
+        if (priced instanceof HTMLElement) {
+            priced.hidden = !quoted;
+            priced.querySelectorAll('input, textarea').forEach((field) => {
+                if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+                    field.disabled = !(open && quoted);
+                }
+            });
+        }
+
+        if (status instanceof HTMLSelectElement) {
+            status.required = open;
+        }
+
+        if (premium instanceof HTMLInputElement) {
+            premium.required = open && quoted;
+        }
+    };
+
+    toggle?.addEventListener('change', sync);
+    status?.addEventListener('change', sync);
+    sync();
+});
+
+document.querySelectorAll('[data-esign-form]').forEach((form) => {
+    const preview = form.querySelector('.esign-preview');
+    const subject = form.querySelector('[name="email_subject"]');
+    const body = form.querySelector('[name="email_body"]');
+    const subjectOut = form.querySelector('[data-esign-preview-subject]');
+    const bodyOut = form.querySelector('[data-esign-preview-body]');
+    const refresh = () => {
+        if (subjectOut) {
+            subjectOut.textContent = subject instanceof HTMLInputElement ? subject.value : '';
+        }
+
+        if (bodyOut) {
+            bodyOut.textContent = body instanceof HTMLTextAreaElement ? body.value : '';
+        }
+    };
+
+    subject?.addEventListener('input', refresh);
+    body?.addEventListener('input', refresh);
+    preview?.addEventListener('toggle', refresh);
+});
+
+document.querySelectorAll('[data-edit-price]').forEach((button) => {
+    button.addEventListener('click', () => {
+        const editor = document.getElementById(button.getAttribute('aria-controls') || '');
+
+        if (! (editor instanceof HTMLElement)) {
+            return;
+        }
+
+        editor.hidden = ! editor.hidden;
+
+        if (! editor.hidden) {
+            editor.querySelector('input[name="premium"]')?.focus();
+        }
+    });
+});
+
+document.addEventListener('click', async (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-open-all-drafts]') : null;
+
+    if (! (button instanceof HTMLButtonElement) || button.disabled) {
+        return;
+    }
+
+    const urls = [...document.querySelectorAll('[data-enquiry-draft]')].map((row) => enquiryDraftUrl(row)).filter((url) => url !== '');
+
+    if (urls.length === 0) {
+        return;
+    }
+
+    const label = button.textContent;
+    const endpoint = button.dataset.openAllUrl ?? '';
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+    button.disabled = true;
+    button.textContent = 'Opening…';
+
+    try {
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-CSRF-TOKEN': token,
+            },
+            body: JSON.stringify({ urls }),
+        });
+        const payload = response.ok ? await response.json() : null;
+
+        if (payload && payload.opened === urls.length) {
+            return;
+        }
+    } catch (error) {
+        // The mail app on this computer could not be reached. Fall back to the browser links.
+    } finally {
+        button.disabled = false;
+        button.textContent = label;
+    }
+
+    urls.forEach((url) => {
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.target = '_blank';
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+    });
+});
+
+function enquiryDraftUrl(row) {
+    const recipient = row.getAttribute('data-recipient') ?? '';
+    const subject = row.querySelector('input[name="subject"]');
+    const body = row.querySelector('textarea[name="body"]');
+
+    if (recipient !== '' && subject instanceof HTMLInputElement && body instanceof HTMLTextAreaElement) {
+        return `mailto:${encodeURIComponent(recipient)}?subject=${encodeURIComponent(subject.value)}&body=${encodeURIComponent(body.value)}`;
+    }
+
+    const link = row.querySelector('a[href^="mailto:"]');
+
+    return link instanceof HTMLAnchorElement ? link.href : '';
+}
+
+document.addEventListener('click', async (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-copy]') : null;
+
+    if (! (button instanceof HTMLButtonElement)) {
+        return;
+    }
+
+    const value = button.getAttribute('data-copy') ?? '';
+
+    if (value === '') {
+        return;
+    }
+
+    const icon = button.hasAttribute('data-copy-icon');
+    const original = icon ? button.getAttribute('aria-label') : button.textContent;
+
+    try {
+        await navigator.clipboard.writeText(value);
+
+        if (icon) {
+            button.classList.add('is-copied');
+            button.setAttribute('aria-label', 'Copied');
+        } else {
+            button.textContent = 'Copied';
+        }
+    } catch (error) {
+        if (! icon) {
+            button.textContent = 'Copy unavailable';
+        }
+    }
+
+    window.setTimeout(() => {
+        if (icon) {
+            button.classList.remove('is-copied');
+            button.setAttribute('aria-label', original ?? '');
+        } else {
+            button.textContent = original;
+        }
+    }, 1500);
+});
+
+const dpaDialog = document.querySelector('[data-dpa-check]');
+
+if (dpaDialog instanceof HTMLDialogElement) {
+    const dpaKey = `eolas-dpa-${dpaDialog.dataset.dpaCheck ?? ''}`;
+
+    if (window.sessionStorage.getItem(dpaKey) !== 'done') {
+        dpaDialog.showModal();
+    }
+
+    dpaDialog.querySelector('[data-dpa-yes]')?.addEventListener('click', () => {
+        window.sessionStorage.setItem(dpaKey, 'done');
+        dpaDialog.close();
+    });
+    dpaDialog.querySelector('[data-dpa-no]')?.addEventListener('click', () => {
+        dpaDialog.querySelector('[data-dpa-ask]')?.setAttribute('hidden', '');
+        const values = dpaDialog.querySelector('[data-dpa-values]');
+
+        if (values instanceof HTMLElement) {
+            values.hidden = false;
+        }
+    });
+    dpaDialog.querySelector('[data-dpa-done]')?.addEventListener('click', () => {
+        window.sessionStorage.setItem(dpaKey, 'done');
+        dpaDialog.close();
+    });
+}
+
+const premiumDialog = document.getElementById('premium-delivery');
+
+if (premiumDialog instanceof HTMLDialogElement) {
+    if (premiumDialog.hasAttribute('data-open')) {
+        premiumDialog.showModal();
+    }
+
+    premiumDialog.querySelector('[data-premium-close]')?.addEventListener('click', () => {
+        premiumDialog.close();
+    });
+    premiumDialog.querySelector('[data-premium-send]')?.addEventListener('click', () => {
+        premiumDialog.close();
+        const send = document.querySelector('[data-open-gi-dialog], [data-open-gi-panel]');
+
+        if (send instanceof HTMLElement) {
+            send.click();
+        }
+    });
+    premiumDialog.addEventListener('click', (event) => {
+        if (event.target === premiumDialog) {
+            premiumDialog.close();
+        }
+    });
+}
+
+let scriptField = null;
+
+document.addEventListener('focusin', (event) => {
+    if (event.target instanceof HTMLTextAreaElement && event.target.matches('[data-script-field]')) {
+        scriptField = event.target;
+    }
+});
+document.querySelectorAll('[data-script-token]').forEach((button) => {
+    button.addEventListener('mousedown', (event) => {
+        event.preventDefault();
+    });
+    button.addEventListener('click', () => {
+        const active = document.activeElement;
+        const field = active instanceof HTMLTextAreaElement && active.matches('[data-script-field]')
+            ? active
+            : scriptField;
+        const tokenName = button.getAttribute('data-script-token');
+
+        if (!(field instanceof HTMLTextAreaElement) || tokenName === null || tokenName === '') {
+            return;
+        }
+
+        const token = `{{${tokenName}}}`;
+        const start = field.selectionStart ?? field.value.length;
+        field.setRangeText(token, start, field.selectionEnd ?? start, 'end');
+        field.focus();
+    });
+});
+
+const openGiDialog = document.getElementById('open-gi-send-dialog');
+
+if (openGiDialog instanceof HTMLDialogElement && openGiDialog.hasAttribute('data-open-gi-reopen')) {
+    openGiDialog.showModal();
+}
+
+document.addEventListener('click', (event) => {
+    const opener = event.target instanceof Element ? event.target.closest('[data-open-gi-dialog]') : null;
+
+    if (opener instanceof HTMLButtonElement) {
+        document.getElementById('open-gi-send-dialog')?.showModal();
+
+        return;
+    }
+
+    const panel = event.target instanceof Element ? event.target.closest('[data-open-gi-panel]') : null;
+
+    if (panel instanceof HTMLButtonElement) {
+        const tab = document.querySelector('[data-placement-tab="opengi"]');
+
+        if (tab instanceof HTMLButtonElement) {
+            tab.click();
+        }
+
+        document.getElementById('open-gi-transfer')?.scrollIntoView({ block: 'nearest' });
+
+        return;
+    }
+
+    if (event.target instanceof Element && event.target.closest('[data-open-gi-close]')) {
+        document.getElementById('open-gi-send-dialog')?.close();
+    }
+});
+
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+
+    if (! (form instanceof HTMLFormElement)) {
+        return;
+    }
+
+    if (form.id === 'open-gi-send-form') {
+        form.querySelectorAll('button[type="submit"]').forEach((button) => {
+            button.disabled = true;
+        });
+
+        return;
+    }
+
+    if (form.closest('#open-gi-transfer') && ! form.hasAttribute('data-open-gi-uat') && form.querySelector('input[name="kind"]') && document.getElementById('open-gi-send-dialog') instanceof HTMLDialogElement) {
+        event.preventDefault();
+        document.getElementById('open-gi-send-dialog')?.showModal();
+    }
+});
+
+document.addEventListener('input', (event) => {
+    const input = event.target;
+
+    if (! (input instanceof HTMLInputElement) || ! input.matches('[data-underwriter-filter]')) {
+        return;
+    }
+
+    const term = input.value.trim().toLowerCase();
+    const list = input.parentElement?.querySelector('[data-underwriter-list]');
+
+    list?.querySelectorAll('[data-underwriter-option]').forEach((option) => {
+        if (option instanceof HTMLElement) {
+            const haystack = (option.getAttribute('data-search') ?? '').toLowerCase();
+            option.hidden = term !== '' && ! haystack.includes(term);
+        }
+    });
+});
+
+const wireMarketPickers = (scope) => {
+    scope.querySelectorAll('[data-market-picker]').forEach((form) => {
+        if (! (form instanceof HTMLFormElement) || form.dataset.marketReady === '1') {
+            return;
+        }
+
+        form.dataset.marketReady = '1';
+        const search = form.querySelector('[data-market-search]');
+        const menu = form.querySelector('[data-market-menu]');
+
+        search?.addEventListener('input', () => {
+            if (! (search instanceof HTMLInputElement)) {
+                return;
+            }
+
+            const term = search.value.trim().toLowerCase();
+
+            menu?.querySelectorAll('[data-market-option]').forEach((option) => {
+                if (option instanceof HTMLElement) {
+                    const haystack = (option.getAttribute('data-search') ?? '').toLowerCase();
+                    option.hidden = term !== '' && ! haystack.includes(term);
+                }
+            });
+        });
+
+        form.querySelectorAll('[data-market-choice]').forEach((choice) => {
+            choice.addEventListener('change', () => {
+                if (! (choice instanceof HTMLInputElement)) {
+                    return;
+                }
+
+                const row = form.querySelector(`[data-market-row="${CSS.escape(choice.value)}"]`);
+
+                if (! (row instanceof HTMLElement)) {
+                    return;
+                }
+
+                row.hidden = ! choice.checked;
+                row.querySelectorAll('input').forEach((input) => {
+                    if (input instanceof HTMLInputElement) {
+                        input.disabled = ! choice.checked;
+                    }
+                });
+            });
+        });
+    });
+};
+
+wireMarketPickers(document);
+
+document.querySelectorAll('[data-radar]').forEach((panel) => {
+    panel.querySelectorAll('[data-radar-tab]').forEach((tab) => {
+        tab.addEventListener('click', () => {
+            const name = tab.getAttribute('data-radar-tab');
+
+            panel.querySelectorAll('[data-radar-tab]').forEach((button) => {
+                button.classList.toggle('is-selected', button === tab);
+            });
+            panel.querySelectorAll('[data-radar-panel]').forEach((pane) => {
+                if (pane instanceof HTMLElement) {
+                    pane.hidden = pane.getAttribute('data-radar-panel') !== name;
+                }
+            });
+        });
+    });
+});
+
+document.querySelectorAll('[data-home-expand]').forEach((button) => {
+    button.addEventListener('click', () => {
+        const folds = [...document.querySelectorAll('.home details')].filter((fold) => fold instanceof HTMLDetailsElement);
+        const open = folds.some((fold) => ! fold.open);
+
+        folds.forEach((fold) => {
+            fold.open = open;
+        });
+
+        const label = button.querySelector('[data-home-expand-label]');
+
+        if (label) {
+            label.textContent = open ? 'Collapse all' : 'Expand all';
+        }
+    });
+});
+
+const wirePerformance = (scope) => {
+    scope.querySelectorAll('[data-perf]').forEach((panel) => {
+        if (panel.dataset.perfReady === '1') {
+            return;
+        }
+
+        panel.dataset.perfReady = '1';
+        panel.querySelectorAll('[data-perf-tab]').forEach((tab) => {
+            tab.addEventListener('click', () => {
+                const name = tab.getAttribute('data-perf-tab');
+
+                panel.querySelectorAll('[data-perf-tab]').forEach((button) => {
+                    button.classList.toggle('is-selected', button === tab);
+                });
+                panel.querySelectorAll('[data-perf-panel]').forEach((pane) => {
+                    if (pane instanceof HTMLElement) {
+                        pane.hidden = pane.getAttribute('data-perf-panel') !== name;
+                    }
+                });
+            });
+        });
+    });
+};
+
+wirePerformance(document);
+
+document.querySelectorAll('[data-home-src]').forEach((node) => {
+    if (! (node instanceof HTMLElement) || node.dataset.loaded === '1') {
+        return;
+    }
+
+    node.dataset.loaded = '1';
+    fetch(node.dataset.homeSrc, { headers: { Accept: 'text/html', 'X-Eolas-Fragment': 'quote' } })
+        .then((response) => (response.ok ? response.text() : Promise.reject()))
+        .then((html) => {
+            node.innerHTML = html;
+            wirePerformance(node);
+        })
+        .catch(() => {
+            node.dataset.loaded = '0';
+            node.textContent = 'This list could not be loaded. Refresh the page to try again.';
+        });
+});
+
+const sortQuoteBoard = (select) => {
+    const table = select.closest('.quote-board')?.querySelector('tbody');
+
+    if (! (table instanceof HTMLElement) || ! (select instanceof HTMLSelectElement)) {
+        return;
+    }
+
+    const rows = [...table.querySelectorAll('tr')];
+    const amount = (row, name) => {
+        const value = row.dataset[name] ?? '';
+
+        return value === '' ? Number.POSITIVE_INFINITY : Number(value);
+    };
+
+    rows.sort((left, right) => {
+        if (select.value === 'insurer') {
+            return (left.dataset.insurer ?? '').localeCompare(right.dataset.insurer ?? '');
+        }
+
+        if (select.value === 'excess') {
+            return amount(left, 'excess') - amount(right, 'excess');
+        }
+
+        return amount(left, 'premium') - amount(right, 'premium');
+    });
+    rows.forEach((row) => table.appendChild(row));
+
+    const board = select.closest('.quote-board');
+
+    if (board instanceof HTMLElement) {
+        showQuotePage(board, 1);
+    }
+};
+
+const showQuotePage = (board, page) => {
+    const rows = [...board.querySelectorAll('tbody tr')];
+    const pages = Math.max(1, Math.ceil(rows.length / 5));
+    const current = Math.min(Math.max(page, 1), pages);
+
+    rows.forEach((row, index) => {
+        row.hidden = index < (current - 1) * 5 || index >= current * 5;
+    });
+
+    const status = board.querySelector('[data-quote-page-status]');
+
+    if (status) {
+        status.textContent = `${current} of ${pages}`;
+    }
+
+    board.dataset.quotePage = String(current);
+    const previous = board.querySelector('[data-quote-page="previous"]');
+    const next = board.querySelector('[data-quote-page="next"]');
+
+    if (previous instanceof HTMLButtonElement) {
+        previous.disabled = current <= 1;
+    }
+
+    if (next instanceof HTMLButtonElement) {
+        next.disabled = current >= pages;
+    }
+};
+
+const wireQuoteBoards = (scope) => {
+    if (! (scope instanceof Element)) {
+        return;
+    }
+
+    scope.querySelectorAll('[data-quote-sort]').forEach((select) => {
+        if (select.dataset.quoteSortReady === '1') {
+            return;
+        }
+
+        select.dataset.quoteSortReady = '1';
+        select.addEventListener('change', () => sortQuoteBoard(select));
+    });
+
+    scope.querySelectorAll('.quote-board').forEach((board) => {
+        if (! (board instanceof HTMLElement) || board.dataset.quoteBoardReady === '1') {
+            return;
+        }
+
+        board.dataset.quoteBoardReady = '1';
+        showQuotePage(board, 1);
+        board.addEventListener('click', (event) => {
+            const button = event.target instanceof Element ? event.target.closest('[data-quote-page]') : null;
+
+            if (! (button instanceof HTMLButtonElement) || button.disabled) {
+                return;
+            }
+
+            const current = Number(board.dataset.quotePage || 1);
+            showQuotePage(board, button.dataset.quotePage === 'next' ? current + 1 : current - 1);
+        });
+    });
+};
+
+wireQuoteBoards(document);
+
+const insightDrawer = () => document.querySelector('[data-insight-drawer]');
+const insightBackdrop = () => document.querySelector('[data-insight-backdrop]');
+
+const setInsight = (open) => {
+    const drawer = insightDrawer();
+    const backdrop = insightBackdrop();
+
+    if (! (drawer instanceof HTMLElement) || ! (backdrop instanceof HTMLElement)) {
+        return;
+    }
+
+    drawer.classList.toggle('is-open', open);
+    backdrop.classList.toggle('is-open', open);
+    drawer.toggleAttribute('inert', ! open);
+    drawer.toggleAttribute('aria-modal', open);
+    document.documentElement.classList.toggle('insight-open', open);
+
+    if (open) {
+        drawer.querySelector('[data-insight-close]')?.focus();
+    }
+};
+
+document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+
+    if (! target) {
+        return;
+    }
+
+    if (target.closest('[data-insight-open]')) {
+        setInsight(true);
+
+        return;
+    }
+
+    if (target.closest('[data-insight-close]') || target.closest('[data-insight-backdrop]')) {
+        setInsight(false);
+
+        return;
+    }
+
+    const tab = target.closest('[data-insight-tab]');
+
+    if (! (tab instanceof HTMLElement)) {
+        return;
+    }
+
+    const name = tab.getAttribute('data-insight-tab');
+
+    document.querySelectorAll('[data-insight-tab]').forEach((item) => {
+        const selected = item === tab;
+        item.classList.toggle('is-selected', selected);
+        item.setAttribute('aria-selected', selected ? 'true' : 'false');
+    });
+
+    document.querySelectorAll('[data-insight-panel]').forEach((panel) => {
+        if (panel instanceof HTMLElement) {
+            panel.hidden = panel.getAttribute('data-insight-panel') !== name;
+        }
+    });
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && insightDrawer()?.classList.contains('is-open')) {
+        setInsight(false);
+    }
+});
+
+const themeToggle = document.querySelector('[data-theme-toggle]');
+
+if (themeToggle instanceof HTMLInputElement) {
+    themeToggle.checked = ! document.documentElement.classList.contains('theme-dark');
+    themeToggle.addEventListener('change', () => {
+        const dark = ! themeToggle.checked;
+        document.documentElement.classList.toggle('theme-dark', dark);
+
+        try {
+            localStorage.setItem('eolas-theme', dark ? 'dark' : 'light');
+        } catch (error) {}
+    });
+}
+
+document.addEventListener('change', (event) => {
+    const input = event.target;
+
+    if (! (input instanceof HTMLInputElement) || ! input.matches('[data-file-label]')) {
+        return;
+    }
+
+    const name = input.closest('label')?.querySelector('[data-file-name]');
+
+    if (name) {
+        name.textContent = input.files?.[0]?.name || 'Choose file';
+    }
+});
+
+const openGiTransfer = document.getElementById('open-gi-transfer');
+
+if (openGiTransfer instanceof HTMLDetailsElement && location.hash === '#open-gi-transfer') {
+    openGiTransfer.open = true;
+}
+
+document.querySelectorAll('.quote-more').forEach((menu) => {
+    menu.addEventListener('toggle', () => {
+        if (! menu.open) {
+            return;
+        }
+
+        const panel = menu.querySelector(':scope > div');
+        const summary = menu.querySelector('summary');
+
+        if (! (panel instanceof HTMLElement) || ! (summary instanceof HTMLElement)) {
+            return;
+        }
+
+        const rect = summary.getBoundingClientRect();
+        panel.style.position = 'fixed';
+        panel.style.right = 'auto';
+        panel.style.top = `${Math.round(rect.bottom + 6)}px`;
+        const width = panel.offsetWidth;
+        const left = Math.min(Math.max(8, rect.right - width), window.innerWidth - width - 8);
+        panel.style.left = `${Math.round(left)}px`;
+        panel.querySelector('a')?.focus();
+    });
+});
+
+document.addEventListener('click', (event) => {
+    document.querySelectorAll('.quote-more[open]').forEach((menu) => {
+        if (event.target instanceof Node && ! menu.contains(event.target)) {
+            menu.removeAttribute('open');
+        }
+    });
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') {
+        return;
+    }
+
+    document.querySelectorAll('.quote-more[open]').forEach((menu) => {
+        menu.removeAttribute('open');
+        menu.querySelector('summary')?.focus();
+    });
+});
+
+const openBrand = (id) => {
+    const dialog = document.getElementById(id);
+
+    if (dialog instanceof HTMLDialogElement && ! dialog.open) {
+        dialog.showModal();
+    }
+};
+
+document.querySelectorAll('[data-brand-row]').forEach((row) => {
+    row.addEventListener('click', (event) => {
+        if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea')) {
+            return;
+        }
+
+        openBrand(row.getAttribute('data-brand-row') || '');
+    });
+});
+
+document.querySelectorAll('[data-open-brand]').forEach((button) => {
+    button.addEventListener('click', () => {
+        openBrand(button.getAttribute('data-open-brand') || '');
+    });
+});
+
+document.querySelectorAll('dialog.brand-modal').forEach((dialog) => {
+    if (!(dialog instanceof HTMLDialogElement)) {
+        return;
+    }
+
+    dialog.querySelectorAll('[data-close-brand]').forEach((button) => {
+        button.addEventListener('click', () => dialog.close());
+    });
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+            dialog.close();
+        }
+    });
+
+    if (dialog.dataset.open === '1' && ! dialog.open) {
+        dialog.showModal();
+    }
+});

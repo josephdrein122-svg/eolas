@@ -9,10 +9,14 @@ class StaffNotification extends Notification
 {
     use Queueable;
 
+    /**
+     * @param  array<string, scalar|null>  $meta
+     */
     public function __construct(
         public string $title,
         public string $body,
         public ?string $url = null,
+        public array $meta = [],
     ) {}
 
     /**
@@ -32,6 +36,7 @@ class StaffNotification extends Notification
             'title' => $this->title,
             'body' => $this->body,
             'url' => $this->url,
+            ...$this->meta,
         ];
     }
 }

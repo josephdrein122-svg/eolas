@@ -4,6 +4,7 @@ namespace App\Services\Ionad;
 
 use App\Models\Quotation;
 use App\Services\ActivityRecorder;
+use App\Support\MotorCoverType;
 
 /**
  * Builds the read-only Private Car payload read by Ionad Car Autofill v1.1.
@@ -115,7 +116,101 @@ class IonadCarQuote
             $payload['manual'] = $manual;
         }
 
+        $payload['ers'] = $this->ers($quotation, $values, $risk);
+
         return $payload;
+    }
+
+    /**
+     * Labels on https://etrade.ers.com/. Only stored answers are included.
+     *
+     * @param  array<string, mixed>  $values
+     * @param  array<string, mixed>  $risk
+     * @return array{insurer: string, url: string, fields: list<array{section: string, label: string, value: string}>}
+     */
+    private function ers(Quotation $quotation, array $values, array $risk): array
+    {
+        $customer = $quotation->customer;
+        $fields = [];
+        $put = function (string $section, string $label, ?string $value) use (&$fields): void {
+            if ($value === null || $value === '') {
+                return;
+            }
+
+            $fields[] = ['section' => $section, 'label' => $label, 'value' => $value];
+        };
+        $person = 'About the Policyholder';
+        $driver = 'Driver';
+        $first = $this->plain($customer?->first_name);
+        $surname = $this->plain($customer?->last_name);
+        $title = $this->plain($customer?->title);
+        $middle = $this->plain($customer?->middle_name);
+        $born = $customer?->date_of_birth?->toDateString();
+        $gender = $this->gender($values, $risk);
+
+        if ($first !== null && $surname !== null) {
+            $put($person, 'Policyholder Type', 'Individual');
+            $put($driver, 'Relationship to Proposer', 'Proposer');
+        } elseif ($this->plain($customer?->organisation_name) !== null) {
+            $put($person, 'Policyholder Type', 'Company');
+            $put($person, 'Company / Organisation Name', $this->plain($customer?->organisation_name));
+        }
+
+        foreach ([$person, $driver] as $section) {
+            $put($section, 'Title', $title);
+            $put($section, 'First Name', $first);
+            $put($section, 'Middle Name / Initials', $middle);
+            $put($section, 'Surname', $surname);
+            $put($section, 'Gender', $gender);
+            $put($section, 'Date of Birth', $born);
+        }
+
+        $put('Address', 'Line 1', $this->text($values, 'address_line_1'));
+        $put('Address', 'Line 2', $this->text($values, 'address_line_2'));
+        $put('Address', 'Town', $this->text($values, 'city'));
+        $put('Address', 'Postcode', $this->upper($this->text($values, 'postcode')));
+
+        $put('Vehicle Details', 'Cover', $this->cover($values['cover_type'] ?? null));
+        $put('Vehicle Details', 'Registration Number', $this->upper($this->text($values, 'registration')));
+        $put('Vehicle Details', 'Make', $this->selectionLabel($risk, 'make') ?? $this->text($values, 'make'));
+        $put('Vehicle Details', 'Model', $this->selectionLabel($risk, 'model') ?? $this->text($values, 'model'));
+        $put('Vehicle Details', 'Cubic Capacity', $this->digits($values['engine_size'] ?? null));
+        $put('Vehicle Details', 'Fuel', $this->fuel($values, $risk));
+        $put('Vehicle Details', 'Transmission', $this->selectionLabel($risk, 'transmission'));
+        $put('Vehicle Details', 'Seats', $this->digits($values['seats'] ?? null));
+        $put('Vehicle Details', 'Manufactured', $this->digits($values['year'] ?? null));
+        $put('Vehicle Details', 'Value', $this->text($values, 'vehicle_value'));
+
+        $put('Usage', 'Use', $this->ersUse($values['usage'] ?? null));
+        $put('Usage', 'Annual Mileage', $this->digits($values['annual_mileage'] ?? null));
+
+        if ($this->yesNo($values['vehicle_kept_at_address'] ?? null) === 'Yes') {
+            $put('Additional Details', 'Overnight Postcode', $this->upper($this->text($values, 'postcode')));
+        }
+        $put('Additional Details', 'Overnight Location', $this->overnight($values));
+        $put('Additional Details', 'Owner of Vehicle', $this->readable($this->text($values, 'owner')));
+        $put('Additional Details', 'Keeper of Vehicle', $this->readable($this->text($values, 'keeper')));
+        $put('Additional Details', 'No Claims Bonus Years', $this->digits($values['ncb_years'] ?? null));
+
+        $put($driver, 'Marital Status', $this->marital($values, $risk));
+        $put($driver, 'UK Resident since Birth?', $this->yesNo($values['uk_resident_since_birth'] ?? null));
+
+        $put('Driving Licence', 'Type', $this->licence($values['licence_type'] ?? null));
+        $put('Driving Licence', 'Date Passed', $this->text($values, 'licence_date'));
+
+        $put('Primary Occupation', 'Employment Type', $this->employment($values['employment_status'] ?? null));
+        $put('Primary Occupation', 'Occupation', $this->selectionLabel($risk, 'occupation') ?? $this->readable($this->text($values, 'occupation')));
+        $put('Primary Occupation', 'Business', $this->industry($values, $risk));
+        $put('Primary Occupation', 'Full Time', $this->yesNo($values['occupation_full_time'] ?? null));
+
+        $put('Other', 'Has any motor insurance been cancelled or voided?', $this->yesNo($values['insurance_cancelled'] ?? null));
+        $put('Other', 'Has any motor insurance been refused?', $this->yesNo($values['insurance_refused'] ?? null));
+
+        return [
+            'insurer' => 'ERS',
+            'url' => 'https://etrade.ers.com/',
+            'fields' => $fields,
+        ];
     }
 
     /**
@@ -154,8 +249,7 @@ class IonadCarQuote
         $this->disclosure($rows, 'Claims', $values['claims'] ?? null, $this->text($values, 'claim_details'), 'claim description');
         $this->disclosure($rows, 'Convictions', $values['convictions'] ?? null, $this->text($values, 'conviction_details'), 'conviction description');
         $this->disclosure($rows, 'Medical condition', $values['medical_condition'] ?? null, $this->text($values, 'medical_details'), 'medical description');
-        $this->reviewRow($rows, 'Cover', $this->text($values, 'cover_type'), 'UQR30 returned no ABI codes, and the extension has no verified cover control.');
-        $this->reviewRow($rows, 'Voluntary excess', $this->text($values, 'voluntary_excess'), 'The extension field map has no voluntary-excess control.');
+        $this->reviewRow($rows, 'Voluntary excess', $this->text($values, 'voluntary_excess'), 'The ERS pages opened from Eòlas have no voluntary-excess control.');
         $this->reviewRow($rows, 'Policy start', $this->text($values, 'inception_date'), 'The extension field map has no policy-start control.');
         $this->reviewRow($rows, 'Licence held from', $this->text($values, 'licence_date'), 'A held-from date is not the same as the Ionad licence issue date.');
         if ($this->text($values, 'licence_number') !== null) {
@@ -330,6 +424,110 @@ class IonadCarQuote
             'social' => 'Social use only',
             default => null,
         };
+    }
+
+    private function ersUse(mixed $value): ?string
+    {
+        return match ($this->plain($value)) {
+            'social' => 'Social, Domestic and Pleasure',
+            default => null,
+        };
+    }
+
+    private function cover(mixed $value): ?string
+    {
+        return match (MotorCoverType::normalise($this->plain($value))) {
+            MotorCoverType::Comprehensive => 'Comprehensive',
+            MotorCoverType::ThirdPartyFireTheft => 'Third Party, Fire and Theft',
+            MotorCoverType::ThirdParty => 'Third Party Only',
+            default => null,
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     * @param  array<string, mixed>  $risk
+     */
+    private function gender(array $values, array $risk): ?string
+    {
+        return $this->selectionLabel($risk, 'gender') ?? match ($this->plain($values['gender'] ?? null)) {
+            'male', 'M' => 'Male',
+            'female', 'F' => 'Female',
+            default => null,
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     * @param  array<string, mixed>  $risk
+     */
+    private function fuel(array $values, array $risk): ?string
+    {
+        return $this->selectionLabel($risk, 'fuel') ?? match ($this->plain($values['fuel'] ?? null)) {
+            'petrol' => 'Petrol',
+            'diesel' => 'Diesel',
+            'hybrid' => 'Hybrid',
+            'electric' => 'Electric',
+            default => null,
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     * @param  array<string, mixed>  $risk
+     */
+    private function marital(array $values, array $risk): ?string
+    {
+        return $this->selectionLabel($risk, 'marital_status') ?? match ($this->plain($values['marital_status'] ?? null)) {
+            'married' => 'Married',
+            'single' => 'Single',
+            'divorced' => 'Divorced',
+            'widowed' => 'Widowed',
+            'separated' => 'Separated',
+            'civil_partnership' => 'Civil partnership',
+            'cohabiting' => 'Living with partner',
+            default => null,
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     */
+    private function overnight(array $values): ?string
+    {
+        return match ($this->plain($values['ionad_night_location'] ?? null)) {
+            '4' => 'Drive',
+            '10' => 'Locked garage',
+            '11' => 'Unlocked garage',
+            '12' => 'Street outside home',
+            '13' => 'Street away from home',
+            '7' => 'Locked compound',
+            default => match ($this->plain($values['overnight_parking'] ?? null)) {
+                'driveway' => 'Drive',
+                default => null,
+            },
+        };
+    }
+
+    private function readable(?string $value): ?string
+    {
+        if ($value === null || preg_match('/^\d+$/', $value) === 1 || preg_match('/^[A-Z0-9]{2,6}$/', $value) === 1) {
+            return null;
+        }
+
+        return $value;
+    }
+
+    private function digits(mixed $value): ?string
+    {
+        $number = $this->integer($value);
+
+        return $number === null ? null : (string) $number;
+    }
+
+    private function upper(?string $value): ?string
+    {
+        return $value === null ? null : strtoupper($value);
     }
 
     /**

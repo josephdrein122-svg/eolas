@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-    <header class="page-header"><div><h1>Claims & complaints</h1><p>A register for this brand. This is not a claims settlement workflow.</p></div></header>
+    <header class="page-header"><div><h1>Claims & complaints <x-info-tip>A register of claims and complaints for this brand.</x-info-tip></h1><p>Claims and complaints for {{ $currentBrand->name }}.</p></div></header>
     @can('create', App\Models\Claim::class)
         <form class="card card-pad" method="post" action="{{ route('claims.store') }}">
             @csrf

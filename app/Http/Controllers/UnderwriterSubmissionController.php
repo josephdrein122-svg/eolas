@@ -10,22 +10,53 @@ use App\Models\UnderwriterSubmission;
 use App\Models\User;
 use App\Services\ActivityRecorder;
 use App\Services\Motor\PrivateCarWorkflow;
+use App\Services\Quotes\InsurerQuoteSelector;
+use App\Services\Underwriting\MailDraftOpener;
 use App\Services\Underwriting\UnderwriterSubmissionService;
+use App\Support\Money;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class UnderwriterSubmissionController extends Controller
 {
     public function __construct(private PrivateCarWorkflow $workflow) {}
 
+    public function openDrafts(Request $request, Quotation $quotation, MailDraftOpener $opener): JsonResponse
+    {
+        $this->guard($quotation);
+        $validated = $request->validate([
+            'urls' => ['required', 'array', 'min:1', 'max:12'],
+            'urls.*' => ['required', 'string', 'max:8000', 'regex:/^mailto:[^\s\x00-\x1F]+$/'],
+        ]);
+
+        return response()->json([
+            'opened' => $opener->open($validated['urls']),
+        ]);
+    }
+
     public function store(Request $request, Quotation $quotation, UnderwriterSubmissionService $submissions): RedirectResponse
     {
         $this->guard($quotation);
+
+        if ($request->exists('recipients') || $request->exists('markets')) {
+            $validated = $request->validate([
+                'markets' => ['required', 'array', 'min:1'],
+                'markets.*' => ['string', 'max:80'],
+                'recipients' => ['required', 'array'],
+                'recipients.*' => ['required', 'email:rfc', 'max:180'],
+            ]);
+
+            $count = $submissions->prepareAddressed($quotation, $validated['markets'], $validated['recipients']);
+
+            return $this->prepared($quotation, $count);
+        }
 
         $validated = $request->validate([
             'contact_ids' => ['required', 'array', 'min:1'],
@@ -34,7 +65,7 @@ class UnderwriterSubmissionController extends Controller
 
         $count = $submissions->prepareMany($quotation, $validated['contact_ids']);
 
-        return back()->with('status', $count === 1 ? 'Draft prepared. No email was sent.' : $count.' drafts prepared. No email was sent.');
+        return $this->prepared($quotation, $count);
     }
 
     public function update(Request $request, Quotation $quotation, UnderwriterSubmission $submission, UnderwriterSubmissionService $submissions): RedirectResponse
@@ -88,9 +119,60 @@ class UnderwriterSubmissionController extends Controller
             'notes' => ['nullable', 'string', 'max:4000'],
         ]);
 
+        $compulsory = $validated['compulsory_excess'] ?? null;
+        $voluntary = $validated['voluntary_excess'] ?? null;
+
+        if ($compulsory !== null || $voluntary !== null) {
+            $validated['total_excess'] = Money::sum(
+                $compulsory !== null ? (string) $compulsory : '0',
+                $voluntary !== null ? (string) $voluntary : '0',
+            );
+        }
+
         $submissions->recordResponse($submission, $validated);
 
         return back()->with('status', 'Response recorded. The earlier response was kept.');
+    }
+
+    public function reviseResponse(Request $request, Quotation $quotation, UnderwriterSubmission $submission, UnderwriterResponse $response, UnderwriterSubmissionService $submissions): RedirectResponse
+    {
+        $this->owned($quotation, $submission);
+        abort_unless($response->underwriter_submission_id === $submission->id, 404);
+
+        $validated = $request->validate([
+            'premium' => ['required', 'numeric', 'min:0'],
+            'compulsory_excess' => ['nullable', 'numeric', 'min:0'],
+            'voluntary_excess' => ['nullable', 'numeric', 'min:0'],
+            'total_excess' => ['nullable', 'numeric', 'min:0'],
+            'cover_type' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        $submissions->revisePrice($response, $validated);
+
+        return back()->with('status', 'Recorded price updated. No insurer was contacted.');
+    }
+
+    public function select(Request $request, Quotation $quotation, UnderwriterSubmission $submission, InsurerQuoteSelector $selector): RedirectResponse
+    {
+        $this->owned($quotation, $submission);
+        $requested = $request->string('response')->toString();
+        $response = $requested !== ''
+            ? $submission->responses()->whereKey($requested)->first()
+            : $submission->responses()->orderByDesc('sequence')->first();
+
+        if (! $response instanceof UnderwriterResponse || ! $request->user() instanceof User) {
+            throw ValidationException::withMessages([
+                'submission' => 'Record a quoted price before selecting this insurer.',
+            ]);
+        }
+
+        $selector->selectDirect($quotation, $response, $request->user());
+        $name = trim((string) ($response->insurer_name ?: $submission->organisation?->name)) ?: 'This insurer';
+
+        return redirect()
+            ->route('quotations.show', $quotation)
+            ->with('status', $name.' is now the selected quotation. Cover has not been bound and no insurer was contacted.')
+            ->with('premium_delivery', true);
     }
 
     public function followUp(Request $request, Quotation $quotation, UnderwriterSubmission $submission, UnderwriterSubmissionService $submissions): RedirectResponse
@@ -222,6 +304,14 @@ class UnderwriterSubmissionController extends Controller
             'Content-Type' => 'text/plain; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="'.$quotation->reference.'-submission.txt"',
         ]);
+    }
+
+    private function prepared(Quotation $quotation, int $count): RedirectResponse
+    {
+        return redirect()->route('quotations.show', [
+            'quotation' => $quotation,
+            'placement' => 'enquiries',
+        ])->with('status', $count === 1 ? 'Draft prepared. No email was sent.' : $count.' drafts prepared. No email was sent.');
     }
 
     private function guard(Quotation $quotation): void

@@ -31,13 +31,15 @@
     @endif
 
     <h2>Send to Broker</h2>
-    <p>{{ $market['contract']['reason'] }}</p>
     <p><strong>{{ $market['transfer']?->label() ?? 'Not started' }}</strong></p>
-    @if (auth()->user()->hasPermission('quotes.create'))
-        <form method="post" action="{{ route('quotations.market.transfer', $quotation) }}">
-            @csrf
-            <button class="btn btn-primary" type="submit">Send to Broker</button>
-        </form>
+    @if (filled($quotation->provider_broker_reference))
+        <p><strong>Prospect created in Open GI</strong></p>
+        <p>Open GI prospect {{ $quotation->provider_broker_reference }}. This quotation is not sent again.</p>
+    @else
+        <p>Send to Open GI opens the confirmation. Confirming sends create-apm before payment. It does not bind cover.</p>
+        @if (auth()->user()->hasPermission('quotes.create'))
+            @include('quotations.partials.open-gi-action', ['label' => 'Send to Broker', 'class' => 'btn btn-primary'])
+        @endif
     @endif
     @if ($market['exception'])
         <p>Manager exception — not a confirmed transfer. {{ $market['exception']->outcome['reason'] ?? '' }}</p>

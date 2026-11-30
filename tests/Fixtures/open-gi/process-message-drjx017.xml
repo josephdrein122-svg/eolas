@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<processMessageResponse>
+    <status>OK</status>
+    <refno>DRJX017</refno>
+    <polref>DRJX017TX1</polref>
+    <return><![CDATA[<apmdata><negx><premium>2494.21</premium><broker.adj>100.00</broker.adj><charge.amt>100.00</charge.amt><net.premium>2594.21</net.premium><tran.type>New Business</tran.type><tran.value>2494.21</tran.value><tran.ref>RIV-CB</tran.ref></negx></apmdata>]]></return>
+</processMessageResponse>

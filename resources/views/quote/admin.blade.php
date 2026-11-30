@@ -2,8 +2,8 @@
 @section('content')
     <header class="page-header">
         <div>
-            <h1>Quote & Buy</h1>
-            <p>Quotations started on the public site and imported from the existing websites.</p>
+            <h1>Quote & Buy <x-info-tip>Quotations started by customers and imported from websites.</x-info-tip></h1>
+            <p>Customer quotations for {{ $currentBrand->name }}.</p>
         </div>
     </header>
     <section class="stat-grid">
@@ -34,7 +34,7 @@
                     @if ($quotation->externalReferences->contains(fn ($reference) => $reference->system === 'brooms' && $reference->external_type === 'policy'))
                         BROOMS recorded
                     @elseif ($quotation->latestVersion?->proposal_data['demonstration'] ?? false)
-                        Demonstration
+                        Recorded
                     @else
                         {{ $quotation->payment_status?->label() ?? '—' }}
                     @endif

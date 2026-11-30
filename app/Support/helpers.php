@@ -53,3 +53,26 @@ if (! function_exists('safe_hex')) {
             : $fallback;
     }
 }
+
+if (! function_exists('eolas_logo')) {
+    function eolas_logo(): string
+    {
+        $path = str_replace('\\', '/', (string) config('eolas.branding.logo'));
+        $directory = dirname($path);
+        $file = rawurlencode(basename($path));
+
+        return asset(($directory === '.' ? '' : $directory.'/').$file);
+    }
+}
+
+if (! function_exists('hex_is_dark')) {
+    function hex_is_dark(?string $colour): bool
+    {
+        $hex = ltrim(safe_hex($colour, '#ffffff'), '#');
+        $red = hexdec(substr($hex, 0, 2));
+        $green = hexdec(substr($hex, 2, 2));
+        $blue = hexdec(substr($hex, 4, 2));
+
+        return ((0.299 * $red) + (0.587 * $green) + (0.114 * $blue)) < 150;
+    }
+}

@@ -11,6 +11,7 @@ use App\Models\UnderwriterResponse;
 use App\Models\User;
 use App\Services\Commercial\RuleContext;
 use App\Services\Commercial\RuleResolver;
+use App\Services\Documents\InsurerDocumentLibrary;
 
 class SalesCoach
 {
@@ -20,6 +21,7 @@ class SalesCoach
         private AiChatClient $client,
         private QuotationCoachingPacket $packets,
         private AssistantDirectory $assistants,
+        private InsurerDocumentLibrary $insurerDocuments,
     ) {}
 
     /**
@@ -422,7 +424,7 @@ class SalesCoach
         $sources[] = ['label' => $quotation->reference, 'href' => route('quotations.show', $quotation)];
 
         if (($proposal['sample_record'] ?? false) === true || ($proposal['demonstration'] ?? false) === true) {
-            $warnings[] = $quotation->reference.' is demonstration data. Do not describe its total as an insurer price.';
+            $warnings[] = $quotation->reference.' is a sample record. Do not describe its total as an insurer price.';
         }
 
         if ($version?->total !== null) {
@@ -728,7 +730,7 @@ class SalesCoach
             return [];
         }
 
-        return InsurerInstruction::query()
+        $lines = InsurerInstruction::query()
             ->where('product_id', $quotation->product_id)
             ->visible()
             ->orderByDesc('pinned')
@@ -736,6 +738,8 @@ class SalesCoach
             ->get()
             ->map(fn (InsurerInstruction $instruction): string => $instruction->title.': '.$instruction->body)
             ->all();
+
+        return [...$lines, ...$this->insurerDocuments->guidanceFor($quotation)];
     }
 
     /**

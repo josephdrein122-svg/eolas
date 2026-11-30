@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'brand_id', 'quotation_id', 'quote_version_id', 'customer_id', 'slot', 'insurer_name',
+    'custom_insurer_name',
     'annual_premium', 'compulsory_excess', 'voluntary_excess', 'total_excess', 'cover_type',
     'quote_reference', 'quoted_on', 'valid_until', 'exclusions', 'notes', 'source', 'recorded_by',
 ])]
@@ -44,8 +45,20 @@ class ExternalMarketQuote extends Model
         return $this->belongsTo(User::class, 'recorded_by');
     }
 
+    public function displayInsurer(): string
+    {
+        $custom = trim((string) $this->custom_insurer_name);
+
+        return $custom !== '' ? $custom : (string) $this->insurer_name;
+    }
+
     public function sourceLabel(): string
     {
-        return 'Compare the Market — manually recorded';
+        return 'Aggregator — manually recorded';
+    }
+
+    public function sourceCompact(): string
+    {
+        return 'Agg';
     }
 }

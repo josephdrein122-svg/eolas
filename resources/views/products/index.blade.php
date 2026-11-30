@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-    <header class="page-header"><div><h1>Products</h1><p>Shared catalogue. A brand only sells the products assigned to it.</p></div></header>
+    <header class="page-header"><div><h1>Products <x-info-tip>A brand sells the products assigned to it.</x-info-tip></h1><p>Products available to {{ $currentBrand->name }}.</p></div></header>
     @foreach ($products as $product)
         <section class="card card-pad">
             <h2>{{ $product->name }}</h2>

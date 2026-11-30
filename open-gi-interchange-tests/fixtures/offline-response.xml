@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Offline fixture. Open GI was not contacted. FIXTURE000 is not a provider reference. -->
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <processMessageResponse>
+      <return><![CDATA[<xmlreply><result>OK</result><apmdata><prospect><p.cm><KEY>46495854555245303030</KEY><refno>FIXTURE000</refno></p.cm></prospect><apmpolicy><p.py><polref>FIXTURE000PC1</polref></p.py></apmpolicy></apmdata></xmlreply>]]></return>
+    </processMessageResponse>
+  </soap:Body>
+</soap:Envelope>

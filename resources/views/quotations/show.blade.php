@@ -1,10 +1,10 @@
 @extends('layouts.app')
 @section('content')
     <header class="page-header">
-        <div><h1>{{ $quotation->reference }}</h1><p>{{ $quotation->customer?->display_name ?? 'Not yet provided' }} · {{ $quotation->product->name }} · {{ $quotation->status->label() }}</p></div>
+        <div><h1>{{ $quotation->reference }} <x-info-tip>A stored total is not cover. Cover starts when the policy is issued.</x-info-tip></h1><p>{{ $quotation->customer?->display_name ?? 'Not yet provided' }} · {{ $quotation->product->name }} · {{ $quotation->status->label() }}</p></div>
         @if ($quotation->customer)
         @can('create', App\Models\InsurancePolicy::class)
-            <a class="btn btn-primary" href="{{ route('policies.create', ['quotation' => $quotation->id]) }}">Create demonstration policy</a>
+            <a class="btn btn-primary" href="{{ route('policies.create', ['quotation' => $quotation->id]) }}">Record policy</a>
         @endcan
         @endif
     </header>
@@ -23,14 +23,8 @@
     @elseif ($section === 'payment')
         @include('quotations.partials.payment')
     @else
-        @if ($quotation->source === 'quote_buy' && ($quotation->latestVersion?->proposal_data['demonstration'] ?? true))
-            <div class="banner">Demonstration rate produced in Quote & Buy. This is not an insurer quotation. No payment has been taken and no cover has been issued.</div>
-        @elseif ($quotation->source === 'quote_buy')
-            <div class="banner">{{ $quotation->latestVersion?->proposal_data['rate_label'] ?? 'Quotation results are stored.' }} No payment has been taken and no cover has been issued.</div>
-        @elseif (in_array($quotation->source, ['gap_website', 'wedding_website'], true))
-            <div class="banner">Imported from {{ $quotation->source_website ?: 'the quotation website' }}. Purchase: {{ $quotation->purchase_status?->label() ?? '—' }}. Payment: {{ $quotation->payment_status?->label() ?? '—' }}. A confirmed payment is not insurance cover.</div>
-        @else
-            <div class="banner">This quotation was entered in Eòlas. No live insurer or Open GI transaction has been sent.</div>
+        @if (in_array($quotation->source, ['gap_website', 'wedding_website'], true))
+            <p class="hint">Imported from {{ $quotation->source_website ?: 'the quotation website' }}. Purchase: {{ $quotation->purchase_status?->label() ?? '—' }}. Payment: {{ $quotation->payment_status?->label() ?? '—' }}.</p>
         @endif
         @foreach ($quotation->versions as $version)
             <section class="card card-pad quote-record">

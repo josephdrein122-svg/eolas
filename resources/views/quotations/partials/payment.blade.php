@@ -59,7 +59,7 @@
                 @error('script_confirmed')<p class="field-error">{{ $message }}</p>@enderror
                 <div class="pay-card-fields">
                     <div class="field">
-                        <label for="cardholder">Name on the simulated card</label>
+                        <label for="cardholder">Name on the card</label>
                         <input id="cardholder" name="cardholder" value="{{ old('cardholder') }}" autocomplete="off">
                     </div>
                     <div class="field">
@@ -68,14 +68,14 @@
                         <p class="hint">Do not enter a full card number. This is not sent to a payment provider.</p>
                     </div>
                 </div>
-                <button class="btn btn-primary" type="submit">Record simulated payment</button>
+                <button class="btn btn-primary" type="submit">Record payment</button>
             </form>
         @endif
     </section>
     @if ($canManageTerms)
         <section class="card card-pad">
             <h2>Deposit, instalments and scripts</h2>
-            <p>These settings apply to every quotation for this brand. The scripts are demonstration wording until the firm replaces them.</p>
+            <p>These settings apply to every quotation for this brand. <x-info-tip>Replace the scripts with the wording the firm wants agents to read.</x-info-tip></p>
             @include('quotations.partials.terms-form', ['action' => route('quotations.payment-terms', $quotation)])
         </section>
     @endif

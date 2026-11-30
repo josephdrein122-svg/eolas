@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'quote_version_id', 'insurer_id', 'scheme_id', 'status', 'outcome', 'provider', 'result_source',
-    'reason_code', 'reason_text', 'cover_type', 'gross_premium', 'ipt', 'fees', 'broker_fee',
+    'reason_code', 'reason_text', 'cover_type', 'gross_premium', 'ipt', 'fees', 'broker_fee', 'agent_fee_adjustment',
     'total', 'excess', 'compulsory_excess', 'voluntary_excess', 'currency', 'response_data',
     'conditions', 'endorsements', 'exclusions', 'referral', 'external_reference', 'quoted_at', 'expires_at',
 ])]
@@ -34,6 +34,7 @@ class InsurerQuoteOption extends Model
             'compulsory_excess' => 'decimal:2',
             'voluntary_excess' => 'decimal:2',
             'broker_fee' => 'decimal:2',
+            'agent_fee_adjustment' => 'decimal:2',
             'gross_premium' => 'decimal:2',
             'ipt' => 'decimal:2',
             'fees' => 'decimal:2',

@@ -47,6 +47,7 @@
         <env name="NVT_PRIVATE_CAR_PRODUCT_CODE" value="" force="true"/>
         <env name="NVT_PRIVATE_CAR_VEHICLE_TYPE" value="" force="true"/>
         <env name="NVT_PRIVATE_CAR_SOURCE" value="" force="true"/>
+        <env name="NVT_TAXI_ENVIRONMENT" value="uat" force="true"/>
         <env name="NVT_ENABLED" value="false" force="true"/>
         <env name="NVT_QUOTE_AUTHORISED" value="false" force="true"/>
         <env name="EOLAS_QUOTE_FIXTURES" value="false" force="true"/>
@@ -77,5 +78,19 @@
         <env name="EOLAS_AI_PROVIDER_APPROVED" value="false" force="true"/>
         <env name="EOLAS_AI_TRANSMIT" value="none" force="true"/>
         <env name="EOLAS_AI_APPROVED_CATEGORIES" value="" force="true"/>
+        <env name="OPEN_GI_INTERCHANGE_WSDL" value="" force="true"/>
+        <env name="OPEN_GI_INTERCHANGE_ENABLED" value="false" force="true"/>
+        <env name="OPEN_GI_INTERCHANGE_TRANSMIT" value="false" force="true"/>
+        <env name="OPEN_GI_INTERCHANGE_MARS_REFERENCE" value="" force="true"/>
+        <env name="OPEN_GI_INTERCHANGE_BNUMBER" value="" force="true"/>
+        <env name="OPEN_GI_INTERCHANGE_LICENCE_KEY" value="" force="true"/>
+        <env name="OPEN_GI_INTERCHANGE_PRIVATE_CAR_PTYPE" value="" force="true"/>
+        <env name="OPEN_GI_INTERCHANGE_PTYPE_VERIFIED" value="false" force="true"/>
+        <env name="OPEN_GI_HISTORY_BRANCH" value="0" force="true"/>
+        <env name="OPEN_GI_HISTORY_ENABLED" value="false" force="true"/>
+        <env name="OPEN_GI_EXPORT_TEST_ENABLED" value="false" force="true"/>
+        <env name="OPEN_GI_LOOKUP_ENABLED" value="false" force="true"/>
+        <env name="OPEN_GI_LOOKUP_BRANCH" value="1" force="true"/>
+        <env name="OPEN_GI_LOOKUP_BRANDS" value="HBR" force="true"/>
     </php>
 </phpunit>

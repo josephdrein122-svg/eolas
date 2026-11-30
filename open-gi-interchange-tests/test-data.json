@@ -1,0 +1,48 @@
+{
+    "fixture_id": "adrian-testbridge",
+    "customer": {
+        "title": "Mr",
+        "first_name": "Adrian",
+        "surname": "Testbridge",
+        "date_of_birth": "01/01/1980",
+        "email": "adrian.testbridge@example.com",
+        "telephone": "07700900123",
+        "gender": "M",
+        "marital_status": "M"
+    },
+    "address": {
+        "line_1": "1 Example Street",
+        "line_2": "",
+        "town": "Exampletown",
+        "postcode": "ZZ99 9ZZ"
+    },
+    "risk": {
+        "product": "Private Car",
+        "policy_type": "PC",
+        "registration": "TESTREG",
+        "cover_date": "01/12/2026",
+        "private_mileage": "5000",
+        "business_mileage": "",
+        "ncb_years": "5",
+        "ncb_type": "PC",
+        "ncb_protection": "N",
+        "owner": "P",
+        "keeper": "P",
+        "insurer": ""
+    },
+    "reference_submitted": "",
+    "code_notes": {
+        "title": "Retrieved uQRTL value: vt 1, vt_code Mr.",
+        "gender": "Retrieved UQR25 value: vt 1, vt_code M.",
+        "marital_status": "Retrieved UQR17 value: vt 1, vt_code M. Included previously without a value-table error. Not echoed by Open GI.",
+        "policy_type": "PC is the verified Private Car type for create-apm on branch 1.",
+        "ncb_type": "Retrieved UQR44 value: vt 1, vt_code PC. The quotation value 11 is not in that list and is not used here.",
+        "ncb_protection": "Retrieved UQR19 value: vt 2, vt_code N.",
+        "owner": "Retrieved UQR08 value: vt 1, vt_code P. Earlier create-apm replies echoed this as the owner.",
+        "keeper": "Retrieved UQR08 value: vt 1, vt_code P.",
+        "insurer": "Omitted. No insurer code is included in this fixture.",
+        "registration": "Placeholder TESTREG. It is not a real vehicle. Replace it with an authorised Open GI test registration before a live send if the service requires one.",
+        "postcode": "Fictional placeholder ZZ99 9ZZ. A live send may reject it.",
+        "telephone": "Ofcom reserved fictional number."
+    }
+}

@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Brand;
 use App\Services\Motor\MotorJourneyAnswers;
+use App\Services\Motor\PrivateCarProvider;
 use App\Services\Quotes\PublicCarJourney;
 use App\Services\Quotes\PublicQuoteJourney;
 use App\Services\Quotes\TaxiFormCatalogue;
+use App\Services\Sales\BrokerReferralService;
 use App\Support\PaymentTerms;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,9 +24,11 @@ class PublicQuoteController extends Controller
     {
         $brand = Brand::query()->where('code', config('quote.brand_code', 'RIV'))->first();
 
+        $journeys = array_intersect_key($journey->catalogue(), array_flip(['private_car', 'taxi']));
+
         return view('quote.home', [
-            'products' => $journey->catalogue(),
-            'brandColour' => $this->colour($brand),
+            'products' => $journeys,
+            ...$this->journeyColours($brand),
             'brandName' => $brand?->name ?? 'Riviera Insurance',
             ...$this->quoteIdentity($brand),
         ]);
@@ -39,7 +43,7 @@ class PublicQuoteController extends Controller
         }
 
         return view('quote.all-sport-home', [
-            'brandColour' => $this->colour($brand),
+            ...$this->journeyColours($brand),
             ...$this->quoteIdentity($brand),
         ]);
     }
@@ -49,7 +53,7 @@ class PublicQuoteController extends Controller
         $brand = $this->got2();
 
         return view('quote.g2i-home', [
-            'brandColour' => $this->colour($brand),
+            ...$this->journeyColours($brand),
             'exitUrl' => route('quote.g2i.home'),
             ...$this->quoteIdentity($brand),
         ]);
@@ -109,7 +113,7 @@ class PublicQuoteController extends Controller
             'answers' => [],
             'token' => null,
             'quotation' => null,
-            'brandColour' => $this->colour($brand),
+            ...$this->journeyColours($brand),
             ...$this->quoteIdentity($brand),
         ]);
     }
@@ -126,13 +130,13 @@ class PublicQuoteController extends Controller
         return redirect()->route('quote.resume', $token)->with('status', 'Your answers have been saved.');
     }
 
-    public function resume(string $token, PublicQuoteJourney $journey, TaxiFormCatalogue $catalogue): View|Response
+    public function resume(string $token, PublicQuoteJourney $journey, TaxiFormCatalogue $catalogue, BrokerReferralService $referrals): View|Response
     {
         try {
             $quotation = $journey->resume($token);
         } catch (HttpException $exception) {
             if ($exception->getStatusCode() === 410) {
-                return response()->view('quote.expired', ['brandColour' => $this->colour()], 410);
+                return response()->view('quote.expired', $this->journeyColours(), 410);
             }
 
             throw $exception;
@@ -151,6 +155,10 @@ class PublicQuoteController extends Controller
             $definition = $catalogue->apply($definition, $stepKey);
             $steps = $journey->visibleSteps($definition, $journey->answersFor($quotation), is_array($proposal) ? $proposal : []);
         }
+        if ($stepKey === 'summary') {
+            $referrals->sync($quotation);
+        }
+
         $stored = $quotation->latestVersion?->proposal_data['answers'][$stepKey] ?? [];
 
         $brand = $quotation->brand;
@@ -175,9 +183,10 @@ class PublicQuoteController extends Controller
             'answers' => is_array($stored) ? $stored : [],
             'token' => $token,
             'quotation' => $quotation,
-            'brandColour' => $this->colour($brand),
+            ...$this->journeyColours($brand),
             'exitUrl' => $exit,
             'vehicleLookupUrl' => is_string($lookupJourney) ? route('quote.private-car.vehicle.brand', ['journey' => $lookupJourney]) : null,
+            'nvtVehicleLookup' => $quotation->product?->code === 'private_car' && $brand instanceof Brand && app(PrivateCarProvider::class)->usesNvtVehicle($brand),
             ...$this->quoteIdentity($brand),
         ]);
     }
@@ -354,6 +363,25 @@ class PublicQuoteController extends Controller
         ];
     }
 
+    /**
+     * @return array{brandColour: string, quoteButtonColour: ?string}
+     */
+    private function journeyColours(?Brand $brand = null): array
+    {
+        return [
+            'brandColour' => $this->colour($brand),
+            'quoteButtonColour' => $this->quoteButton($brand),
+        ];
+    }
+
+    private function quoteButton(?Brand $brand = null): ?string
+    {
+        $brand ??= Brand::query()->where('code', config('quote.brand_code', 'RIV'))->first();
+        $colour = $brand?->quote_button_colour;
+
+        return is_string($colour) && preg_match('/^#[0-9A-Fa-f]{6}$/', $colour) === 1 ? $colour : null;
+    }
+
     private function colour(?Brand $brand = null): string
     {
         $brand ??= Brand::query()->where('code', config('quote.brand_code', 'RIV'))->first();
@@ -394,10 +422,11 @@ class PublicQuoteController extends Controller
             'answers' => [],
             'token' => null,
             'quotation' => null,
-            'brandColour' => $this->colour($brand),
+            ...$this->journeyColours($brand),
             'exitUrl' => $exitUrl,
             'formAction' => $formAction,
             'vehicleLookupUrl' => is_string($lookupJourney) ? route('quote.private-car.vehicle.brand', ['journey' => $lookupJourney]) : route('quote.private-car.vehicle'),
+            'nvtVehicleLookup' => app(PrivateCarProvider::class)->usesNvtVehicle($brand),
             ...$this->quoteIdentity($brand),
         ]);
     }

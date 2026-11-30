@@ -384,6 +384,8 @@ class PrivateCarNvtQuote
                 'disclosure' => $disclosure,
                 'nvt_quote_id' => $quote['nvt_quote_id'] ?? null,
                 'transaction_id' => $quote['transaction_id'] ?? null,
+                'source' => is_array($quote['source'] ?? null) && $quote['source'] !== [] ? $quote['source'] : null,
+                'extra' => is_array($quote['extra'] ?? null) && $quote['extra'] !== [] ? $quote['extra'] : null,
             ], fn (mixed $value): bool => $value !== null && $value !== ''),
         ]);
     }

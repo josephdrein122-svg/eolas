@@ -1,5 +1,15 @@
 @php
     $current = old('risk.'.$field['name'], $answers[$section][$field['name']] ?? '');
+
+    if ($field['name'] === 'abi_code') {
+        $savedAbi = trim((string) $current);
+
+        if ($savedAbi === '' || preg_match('/^0+$/', $savedAbi) === 1) {
+            $abiSnapshot = json_decode((string) ($answers[$section]['vehicle_lookup_snapshot'] ?? ''), true);
+            $snapshotAbiCode = is_array($abiSnapshot) ? trim((string) ($abiSnapshot['abi_code'] ?? $abiSnapshot['nvt_abi_code'] ?? '')) : '';
+            $current = $snapshotAbiCode !== '' && preg_match('/^0+$/', $snapshotAbiCode) !== 1 ? $snapshotAbiCode : '';
+        }
+    }
     $manualAddress = ! empty($field['manual_address']);
     $wideField = ! empty($field['lookup']) || ! empty($field['address_lookup']);
     $optionPairs = [];
@@ -16,6 +26,10 @@
     $required = in_array('required', $field['complete_rules'] ?? [], true);
     $showFields = $field['show_when_fields'] ?? (! empty($field['show_when']['field']) ? [$field['show_when']['field']] : []);
     $showValues = $field['show_when_values'] ?? (! empty($field['show_when']['value']) ? [$field['show_when']['value']] : []);
+    $unlessField = (string) ($field['show_unless']['field'] ?? '');
+    $unlessValues = array_map('strval', is_array($field['show_unless']['values'] ?? null) ? $field['show_unless']['values'] : []);
+    $unlessChosen = $unlessField === '' ? '' : (string) old('risk.'.$unlessField, $answers[$section][$unlessField] ?? '');
+    $unlessHidden = $unlessField !== '' && ($unlessChosen === '' || in_array($unlessChosen, $unlessValues, true));
     $verifiedOptions = is_array($field['options'] ?? null) ? $field['options'] : [];
     $unresolved = ! empty($field['verified_list']) && trim((string) $current) !== '' && ! array_key_exists((string) $current, $verifiedOptions);
     if ($field['name'] === 'vehicle_kept_at_address' && (string) $current === '') {
@@ -28,7 +42,7 @@
         }
     }
 @endphp
-<div @class(['field', 'field-span' => $wideField, 'is-invalid' => $errors->has('risk.'.$field['name'])]) @if ($showFields !== []) data-show-when-fields="{{ implode(',', $showFields) }}" data-show-when-values="{{ implode(',', $showValues) }}" @endif @if ($required) data-required="1" @endif @if (! empty($field['required_when_shown'])) data-required-when-shown="1" @endif @if ($unresolved) data-unresolved="1" @endif @if ($manualAddress) data-address-field @endif @if ($manualAddress && (string) $current === '' && ! $errors->has('risk.'.$field['name'])) hidden @endif>
+<div @class(['field', 'field-span' => $wideField, 'is-invalid' => $errors->has('risk.'.$field['name'])]) @if ($showFields !== []) data-show-when-fields="{{ implode(',', $showFields) }}" data-show-when-values="{{ implode(',', $showValues) }}" @endif @if ($unlessField !== '') data-show-unless-field="{{ $unlessField }}" data-show-unless-values="{{ implode(',', $unlessValues) }}" @endif @if ($required) data-required="1" @endif @if (! empty($field['required_when_shown'])) data-required-when-shown="1" @endif @if ($unresolved) data-unresolved="1" @endif @if ($manualAddress) data-address-field @endif @if (($manualAddress && (string) $current === '' && ! $errors->has('risk.'.$field['name'])) || ($unlessHidden && ! $errors->has('risk.'.$field['name']))) hidden @endif>
     @if (! empty($field['lookup']))
         <div class="reg-lookup" data-vehicle-lookup-root data-lookup-url="{{ $quotation->product?->code === 'private_car' ? route('quotations.agent.private-car-vehicle', $quotation) : route('quote.taxi.vehicle') }}">
             <label for="risk_{{ $field['name'] }}">{{ ! empty($field['address_lookup']) ? 'Find your address' : $field['label'] }}</label>
@@ -40,6 +54,8 @@
                 $vehicleSnapshot = json_decode((string) ($answers[$section]['vehicle_lookup_snapshot'] ?? ''), true);
                 $vehicleSnapshot = is_array($vehicleSnapshot) ? $vehicleSnapshot : [];
                 $vehicleFound = filled($vehicleSnapshot['make'] ?? null) || filled($vehicleSnapshot['model'] ?? null);
+                $nvtVehicleCard = ($vehicleProvider ?? '') === 'nvt' || $quotation->product?->code === 'taxi';
+                $snapshotAbi = trim((string) ($vehicleSnapshot['nvt_abi_code'] ?? $vehicleSnapshot['abi_code'] ?? ''));
                 $vehiclePlate = trim((string) ($vehicleSnapshot['registration'] ?? ''));
                 $vehicleDetailsConfirmed = ($answers[$section]['vehicle_details_source'] ?? '') === 'lookup' && $vehicleFound;
             @endphp
@@ -59,12 +75,12 @@
                     'Doors' => $vehicleSnapshot['doors'] ?? '',
                     'Seats' => $vehicleSnapshot['seats'] ?? '',
                     'Colour' => $vehicleSnapshot['colour'] ?? '',
-                    'Imported' => ($vehicleProvider ?? '') === 'nvt' ? ($vehicleSnapshot['imported'] ?? '') : '',
-                    'Left-hand drive' => ($vehicleProvider ?? '') === 'nvt' ? ($vehicleSnapshot['left_hand_drive'] ?? '') : '',
-                    'ABI' => ($vehicleProvider ?? '') === 'nvt' ? ($vehicleSnapshot['nvt_abi_code'] ?? '') : '',
+                    'Imported' => $nvtVehicleCard ? ($vehicleSnapshot['imported'] ?? '') : '',
+                    'Left-hand drive' => $nvtVehicleCard ? ($vehicleSnapshot['left_hand_drive'] ?? '') : '',
+                    'ABI' => $nvtVehicleCard && $snapshotAbi !== '' && preg_match('/^0+$/', $snapshotAbi) !== 1 ? $snapshotAbi : '',
                 ];
             @endphp
-            <article class="vehicle-card" data-vehicle-card @if (($vehicleProvider ?? '') === 'nvt') data-vehicle-technical="1" @endif data-vehicle-state="{{ $vehicleDetailsConfirmed ? 'confirmed' : ($vehicleFound ? 'awaiting' : 'empty') }}" @if (! $vehicleFound) hidden @endif>
+            <article class="vehicle-card" data-vehicle-card @if ($nvtVehicleCard) data-vehicle-technical="1" @endif data-vehicle-state="{{ $vehicleDetailsConfirmed ? 'confirmed' : ($vehicleFound ? 'awaiting' : 'empty') }}" @if (! $vehicleFound) hidden @endif>
                 <div class="vehicle-card-identity">
                     <div>
                         <h2 data-vehicle-card-title>{{ $vehicleMake !== '' ? $vehicleMake : ($vehicleModel !== '' ? $vehicleModel : 'Vehicle found') }}</h2>
@@ -130,8 +146,32 @@
             <div data-country-list @if (! $countryOther) hidden @endif>
         @endif
         @if (in_array($field['type'], ['select', 'choice'], true))
-            <select id="risk_{{ $field['name'] }}" name="risk[{{ $field['name'] }}]" @if (empty($field['country_choice'])) data-searchable @endif @if (! empty($field['country_choice'])) data-country-select @endif>
+            @php
+                $shortcut = is_array($field['code_shortcut'] ?? null) ? $field['code_shortcut'] : null;
+                $shortcutCode = (string) ($shortcut['code'] ?? '');
+                $shortcutReady = $shortcutCode !== '' && array_key_exists($shortcutCode, $field['options'] ?? []);
+                $shortcutChosen = $shortcutReady && (string) $current === $shortcutCode;
+                $shortcutOther = $shortcutReady && (string) $current !== '' && ! $shortcutChosen;
+            @endphp
+            @if ($shortcutReady)
+                <div class="segmented" data-code-shortcut data-code-shortcut-value="{{ $shortcutCode }}">
+                    <label class="segment">
+                        <input type="radio" name="code_mode_{{ $field['name'] }}" value="preset" @checked($shortcutChosen)>
+                        <span>{{ $shortcut['label'] }}</span>
+                    </label>
+                    <label class="segment">
+                        <input type="radio" name="code_mode_{{ $field['name'] }}" value="other" @checked($shortcutOther)>
+                        <span>Other</span>
+                    </label>
+                </div>
+                <input type="hidden" name="risk[{{ $field['name'] }}]" value="{{ $shortcutCode }}" data-code-shortcut-preset @disabled(! $shortcutChosen)>
+                <div data-code-shortcut-list @if (! $shortcutOther) hidden @endif>
+            @endif
+            <select id="risk_{{ $field['name'] }}" name="risk[{{ $field['name'] }}]" @disabled($shortcutReady && ! $shortcutOther) @if (empty($field['country_choice'])) data-searchable @endif @if (! empty($field['country_choice'])) data-country-select @endif>
                 <option value="">Select</option>
+                @if ($field['name'] === 'sporting_profession' && (string) $current !== '' && ! array_key_exists((string) $current, $field['options'] ?? []))
+                    <option value="{{ $current }}" selected>{{ $current }}</option>
+                @endif
                 @foreach ($field['options'] ?? [] as $value => $option)
                     @php $optionDetail = is_array($field['option_details'][$value] ?? null) ? $field['option_details'][$value] : null; @endphp
                     @php
@@ -140,6 +180,9 @@
                     <option value="{{ $value }}" @selected($selectedOption) @if ($optionDetail) data-vt-code="{{ $optionDetail['vt_code'] ?? '' }}" data-vt-description="{{ $optionDetail['vt_description'] ?? '' }}" data-abi-code="{{ $optionDetail['abi_code'] ?? '' }}" data-abi-description="{{ $optionDetail['abi_description'] ?? '' }}" @endif>{{ is_array($option) ? $value : $option }}</option>
                 @endforeach
             </select>
+            @if ($shortcutReady)
+                </div>
+            @endif
             @if (! empty($field['country_choice']))
             </div>
             @endif

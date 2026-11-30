@@ -30,6 +30,10 @@ class NvtQuoteMapper
         $this->put($usage, 'Usage', $answers['usage'] ?? null);
         $this->put($usage, 'TotalMileage', $answers['annual_mileage'] ?? null);
 
+        if (! $this->pleasureOnly($answers['usage'] ?? null)) {
+            $this->put($usage, 'BusinessMileage', $answers['business_mileage'] ?? null);
+        }
+
         $policy = ['VehicleID' => '1'];
         $this->put($policy, 'CoverType', $answers['cover_required'] ?? null);
         $this->put($policy, 'VolXS', $answers['voluntary_excess'] ?? null);
@@ -158,7 +162,6 @@ class NvtQuoteMapper
                 'Vehicles.0.Seats',
                 'Vehicles.0.Keeper',
                 'Vehicles.0.Owner',
-                'Drivers.0.LicenceNumber',
                 'Drivers.0.LicenceType',
                 'Drivers.0.Person.Title',
                 'Drivers.0.Person.Sex',
@@ -238,7 +241,6 @@ class NvtQuoteMapper
 
         foreach ([
             'private_mileage',
-            'business_mileage',
             'make',
             'model',
             'engine_size',
@@ -263,7 +265,20 @@ class NvtQuoteMapper
             }
         }
 
+        if ($this->scalar($answers['business_mileage'] ?? null) !== '' && $this->pleasureOnly($answers['usage'] ?? null)) {
+            $unplaced[] = 'business_mileage';
+        }
+
         return $unplaced;
+    }
+
+    private function pleasureOnly(mixed $usage): bool
+    {
+        $usage = strtolower(trim((string) $usage));
+
+        return in_array($usage, ['sdp', 'sdpc'], true)
+            || str_contains($usage, 'pleasure only')
+            || str_contains($usage, 'commuting to a single place of work');
     }
 
     /**

@@ -91,7 +91,7 @@ class MotorRatingReadiness
 
         return [
             'offline' => $offline,
-            'uat' => 'Not ready for authorised UAT getQuote. No request is sent.',
+            'uat' => 'Not ready to request a quotation. No request is sent.',
             'offline_ready' => $schemaValid,
             'uat_ready' => $uat,
             'items' => [
@@ -100,20 +100,20 @@ class MotorRatingReadiness
                     : 'Stored for this brokerage only. The value is not shown.'),
                 $this->item('BrokerReference', $broker ? 'Configured' : 'Not configured', 'The configured value is written in BrokerReference. A Vehicle/Owner field lookup using the current value was accepted. The previous value is kept in the encrypted configuration history and is not shown.'),
                 $this->item('Branch', $branch ? 'Configured' : 'Not configured', 'Stored for this broker. The getSchemes request and the guide getQuote sample have no Branch element, so it is not sent.'),
-                $this->item('Motor rating activation', 'Diagnostic UAT', 'An authorised administrator can request diagnostic UAT Motor rating in development. Production rating stays closed.'),
+                $this->item('Motor rating activation', 'Open GI', 'An authorised administrator can request a Motor rating. Live rating stays closed until it is authorised.'),
                 $this->item('Scheme', $schemes === [] ? 'Not retrieved' : 'Retrieved, not selected', $schemes === []
                     ? 'getSchemes can list active scheme codes. No scheme is mandatory in the quote request. If SelectList is omitted, Open GI uses the first select list.'
                     : count($schemes).' Motor schemes were returned. None is selected. A historical request sent SelectList 1 and received five insurer outcomes. getSchemes does not say which schemes belong to that list, and that list is not confirmed as the Private Car panel.'),
-                $this->item('Quote Id', 'Sample accepted historically', 'Guide v29 section 5.1 calls Quote Id the requestor’s own reference. The guide sample and a historical UAT request both used 99, and that request returned insurer results. No pattern confirming a QTE-RIV reference was found, so that reference is not treated as an accepted Open GI Quote Id.'),
+                $this->item('Quote Id', 'Sample accepted historically', 'Guide v29 section 5.1 calls Quote Id the requestor’s own reference. The guide sample and a historical request both used 99, and that request returned insurer results. No pattern confirming a QTE-RIV reference was found, so that reference is not treated as an accepted Open GI Quote Id.'),
                 $this->item('Required provider lists', $retrieved === count(HostedQuotesSingleUsePermit::QUEUE) ? 'Available' : 'Incomplete', $retrieved.' of '.count(HostedQuotesSingleUsePermit::QUEUE).' prepared Motor lists have genuine values for this broker. UQR18 was retrieved for Person/Incident/ClmType. '.($makeRetrieved ? 'UQR26 has genuine make values.' : 'UQR26 has not been retrieved.').' UQR28 and uQRTL have not been retrieved.'),
                 $this->item('SelectList', $selectList !== '' ? 'Configured' : 'Not identified', $selectList !== ''
                     ? 'Riviera Private Car SelectList '.$selectList.' is stored in server configuration. It is not a scheme code, and it is not shared with the Motor XML builder.'
-                    : 'SelectList is optional. A diagnostic UAT request omits it when HOSTED_QUOTES_RIV_PRIVATE_CAR_SELECT_LIST is empty, and Open GI uses the broker\'s first list. That result stays diagnostic. Production rating does not use the first list. SelectList 1 is not assumed, and a scheme code is not used.'),
+                    : 'SelectList is optional. A rating request omits it when HOSTED_QUOTES_RIV_PRIVATE_CAR_SELECT_LIST is empty, and Open GI uses the broker\'s first list. Production rating does not use the first list. SelectList 1 is not assumed, and a scheme code is not used.'),
                 $this->item('Motor XML validation', $schemaValid ? 'Valid' : ($fictional['schema_valid'] === false ? 'Invalid' : 'Not checked'), $this->schemaDetail($fictional['schema_valid'])),
                 $this->item('Verified mappings', 'Recorded', count($verified).' mappings can be written from a documented element, an ABI code, or an Open GI short code.'),
                 $this->item('Unverified mappings', 'Unresolved', count($unverified).' mappings stay unresolved. An answered one blocks the rating request.'),
                 $this->item('Quotation readiness', 'Not ready', 'A live quotation still needs confirmed Motor activation, ABI codes from the prepared field lookups, and a verified representation for every answered disclosure.'),
-                $this->item('External request authorisation', $this->permit->armed() ? 'Armed' : 'Not authorised', $this->permit->armed() ? 'A single-use UAT permit is armed. This page does not use it.' : 'The single-use getQuote permit is not armed, and both broad switches stay off.'),
+                $this->item('External request authorisation', $this->permit->armed() ? 'Armed' : 'Not authorised', $this->permit->armed() ? 'A single-use permit is armed. This page does not use it.' : 'The single-use getQuote permit is not armed, and both broad switches stay off.'),
             ],
             'verified' => $verified,
             'unverified' => $unverified,

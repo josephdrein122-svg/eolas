@@ -68,8 +68,9 @@ class CustomerCrmTest extends TestCase
             ->exists());
 
         $this->actingAs($sam)
-            ->get(route('customers.index', ['q' => 'North Quay']))
+            ->get(route('customers.show', ['customer' => $helen, 'tab' => 'people']))
             ->assertOk()
+            ->assertSee('Link a record')
             ->assertSee('North Quay Taxis Ltd');
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\RecordStatus;
 use App\Integrations\HostedQuotes\HostedQuotesRatingAdapter;
+use App\Integrations\OpenGi\OpenGiInterchangeService;
 use App\Models\Activity;
 use App\Models\Brand;
 use App\Models\Customer;
@@ -13,10 +14,13 @@ use App\Models\MotorQuoteAttempt;
 use App\Models\Product;
 use App\Models\Quotation;
 use App\Models\QuoteHandoff;
+use App\Models\QuoteVersion;
+use App\Models\SimulatedPayment;
 use App\Models\UnderwriterContact;
 use App\Models\User;
 use App\Services\Commercial\BrandProductChannels;
 use App\Services\Customers\CustomerService;
+use App\Services\Insurance\AllSportNewBusinessDocuments;
 use App\Services\Motor\MotorDiagnosticQuote;
 use App\Services\Motor\MotorListOptions;
 use App\Services\Motor\MotorRiskCatalogue;
@@ -33,19 +37,32 @@ use App\Services\Quotes\InsurerQuoteSelector;
 use App\Services\Quotes\InsurerResultFixtures;
 use App\Services\Quotes\InternalQuoteSections;
 use App\Services\Quotes\InternalQuoteWriter;
+use App\Services\Quotes\QuotationSourcing;
 use App\Services\Quotes\QuoteHandoffSimulator;
 use App\Services\Quotes\QuoteSectionCompletion;
 use App\Services\Quotes\RatingAvailability;
 use App\Services\Quotes\RatingReadiness;
+use App\Services\Quotes\SimulatedCheckout;
 use App\Services\Quotes\TaxiFormCatalogue;
 use App\Services\Quotes\TaxiQuoteRating;
+use App\Services\Sales\BrokerReferralService;
+use App\Services\Sales\CustomerOfferGate;
+use App\Services\Underwriting\ESignPackBuilder;
+use App\Services\Underwriting\ESignRequestDispatch;
+use App\Services\Underwriting\InsurerDocumentSelection;
+use App\Services\Underwriting\InsurerEmailDispatch;
+use App\Services\Underwriting\InsurerQuoteConfirmationRecorder;
+use App\Services\Underwriting\InsurerShortlist;
 use App\Services\Underwriting\UnderwriterEmailDraft;
+use App\Support\NoteListing;
 use App\Support\PageSize;
+use App\Support\QuoteActivityKind;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -61,6 +78,7 @@ class InternalQuoteController extends Controller
         private BrandProductChannels $channels,
         private TaxiFormCatalogue $taxiCatalogue,
         private QuoteSectionCompletion $completion,
+        private BrokerReferralService $referrals,
     ) {}
 
     public function create(Request $request): View
@@ -154,7 +172,7 @@ class InternalQuoteController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'confirm_not_duplicate' => ['nullable', 'boolean'],
         ]);
-        $product = $this->products()->firstWhere('id', $data['product_id']);
+        $product = $this->products(listed: false)->firstWhere('id', $data['product_id']);
         abort_if($product === null, 404);
 
         if (is_string($data['customer_id'] ?? null) && $data['customer_id'] !== '') {
@@ -187,7 +205,7 @@ class InternalQuoteController extends Controller
         }
 
         $quotation = $writer->start($customer, $product);
-        $guided = $product->code === 'private_car';
+        $guided = in_array($product->code, ['private_car', 'taxi', 'home'], true);
 
         return redirect()->route('quotations.show', $guided ? [
             'quotation' => $quotation,
@@ -275,15 +293,16 @@ class InternalQuoteController extends Controller
         if ($fragment) {
             session()->flash('status', 'Customer details saved. No insurer was contacted.');
 
-            return $this->workspace($quotation, $request->string('journey')->toString() === 'guided' ? 'vehicle' : 'customer', $request->string('journey')->toString() === 'guided' ? 'guided' : 'workspace');
+            return $this->workspace($quotation, $request->string('journey')->toString() === 'guided' ? ($quotation->product?->code === 'home' ? 'property' : 'vehicle') : 'customer', $request->string('journey')->toString() === 'guided' ? 'guided' : 'workspace');
         }
 
         $guided = $request->string('journey')->toString() === 'guided';
+        $nextStep = $quotation->product?->code === 'home' ? 'property' : 'vehicle';
 
         return redirect()->route('quotations.show', $guided ? [
             'quotation' => $quotation,
             'journey' => 'guided',
-            'step' => 'vehicle',
+            'step' => $nextStep,
         ] : [
             'quotation' => $quotation,
             'section' => 'customer',
@@ -483,27 +502,103 @@ class InternalQuoteController extends Controller
                 : 'Labelled test results were stored. No insurer was contacted.');
     }
 
+    public function panel(Quotation $quotation, string $panel): View
+    {
+        $this->authorize('view', $quotation);
+        abort_unless(in_array($panel, ['opengi', 'enquiries', 'quotes'], true), 404);
+        $quotation->loadMissing(['brand', 'product', 'customer', 'latestVersion']);
+        $productCode = $quotation->product?->code;
+        abort_unless(
+            ($panel === 'opengi' && in_array($productCode, ['private_car', 'taxi'], true))
+            || ($panel === 'enquiries' && $productCode === 'private_car')
+            || ($panel === 'quotes' && in_array($productCode, ['private_car', 'taxi', 'home'], true)),
+            404,
+        );
+
+        if ($panel === 'quotes') {
+            $quotation->loadMissing(['latestVersion.options.insurer', 'latestVersion.options.scheme']);
+            $this->attachQuoteGraph($quotation);
+            $proposal = $quotation->latestVersion?->proposal_data ?? [];
+
+            return view('quotations.partials.placement-quotes', [
+                'quotation' => $quotation,
+                'quoteSelection' => InsurerQuoteSelection::query()
+                    ->where('quotation_id', $quotation->id)
+                    ->whereNull('superseded_at')
+                    ->latest('selected_at')
+                    ->first(),
+                'answers' => is_array($proposal['answers'] ?? null) ? $proposal['answers'] : [],
+                'sourcing' => $productCode === 'private_car'
+                    ? app(QuotationSourcing::class)->present(
+                        $quotation,
+                        request()->user() instanceof User ? request()->user() : null,
+                        false,
+                        false,
+                    )
+                    : null,
+            ]);
+        }
+
+        if ($panel === 'opengi') {
+            $marketJourney = app(PrivateCarMarketJourney::class);
+
+            return view('quotations.partials.placement-opengi', [
+                'quotation' => $quotation,
+                'openGiPreview' => app(OpenGiInterchangeService::class)->preview($quotation),
+                'market' => $marketJourney->enabled($quotation) ? $marketJourney->present($quotation) : null,
+                'readiness' => $this->readiness->assess($quotation, false),
+            ]);
+        }
+
+        $viewer = request()->user();
+
+        return view('quotations.partials.placement-enquiries', [
+            'quotation' => $quotation,
+            'shortlist' => $quotation->brand?->code === 'HBR'
+                ? app(InsurerShortlist::class)->present(
+                    $quotation,
+                    request()->string('shortlist')->toString(),
+                    $viewer instanceof User ? $viewer : null,
+                )
+                : null,
+            'sourcing' => app(QuotationSourcing::class)->present($quotation, $viewer, false, true),
+        ]);
+    }
+
     public function workspace(Quotation $quotation, ?string $forcedSection = null, ?string $journeyMode = null): View
     {
         $quotation->loadMissing(['customer', 'product', 'brand', 'creator', 'latestVersion']);
         $productCode = (string) $quotation->product?->code;
-        $guidedSteps = [
-            'customer' => 'Customer',
-            'vehicle' => 'Vehicle',
-            'driver' => 'Drivers',
-            'address' => 'Address',
-            'cover' => 'Cover',
-            'review' => 'Review',
-            'results' => 'Insurer results',
-        ];
-        $guided = $productCode === 'private_car' && (
-            $journeyMode === 'guided'
-            || ($journeyMode === null && request()->string('journey')->toString() === 'guided')
+        $guidedSteps = $this->guidedSteps($productCode);
+        $explicitGuided = $journeyMode === 'guided'
+            || ($journeyMode === null && request()->string('journey')->toString() === 'guided');
+        $sectionCandidate = $forcedSection ?? request()->string('section')->toString();
+        $stepCandidate = $forcedSection ?? request()->string('step')->toString();
+        $guided = $guidedSteps !== [] && (
+            ($productCode === 'private_car' && $explicitGuided)
+            || ($productCode !== 'private_car' && (
+                $explicitGuided
+                || array_key_exists($sectionCandidate, $guidedSteps)
+                || array_key_exists($stepCandidate, $guidedSteps)
+            ))
         );
-        $guidedStep = array_key_exists($forcedSection ?? request()->string('step')->toString(), $guidedSteps)
-            ? ($forcedSection ?? request()->string('step')->toString())
-            : 'customer';
+        $namedStep = $forcedSection ?? request()->string('step')->toString();
+
+        if (! array_key_exists($namedStep, $guidedSteps)) {
+            $namedStep = request()->string('section')->toString();
+        }
+
+        $guidedStep = array_key_exists($namedStep, $guidedSteps) ? $namedStep : 'customer';
         $requested = $forcedSection ?? request()->string('section')->toString();
+
+        if ($productCode === 'taxi' && strtolower($this->value($quotation, 'history', 'convictions')) !== 'yes') {
+            unset($guidedSteps['convictions']);
+
+            if ($guidedStep === 'convictions') {
+                $guidedStep = 'review';
+                $requested = 'review';
+            }
+        }
 
         if ($guided) {
             $requested = $guidedStep;
@@ -535,16 +630,35 @@ class InternalQuoteController extends Controller
             $tabs['specialist'] = 'Specialist underwriting';
         }
 
+        $tabs['documents'] = 'Documents';
+
         $tabs['versions'] = 'Quote history';
         $tabs['activity'] = 'Activity';
+        $tabs['notes'] = 'Notes';
         $section = $guided ? $requested : ($forcedSection ?? request()->string('section')->toString());
 
         if (in_array($section, ['history', 'requote'], true) && ! array_key_exists($section, $productSections)) {
             $section = 'versions';
         }
 
-        if ($productCode === 'taxi' && array_key_exists($section, $productSections)) {
-            $productSections = $this->withConfirmedTaxiLists($productSections, $section);
+        if ($productCode === 'taxi' && strtolower($this->value($quotation, 'history', 'convictions')) !== 'yes') {
+            unset($productSections['convictions'], $tabs['convictions']);
+
+            if ($section === 'convictions') {
+                $section = 'review';
+            }
+        }
+
+        if ($productCode === 'taxi') {
+            $taxiSections = array_key_exists($section, $productSections) ? [$section] : [];
+
+            if (in_array($section, ['review', 'results'], true)) {
+                $taxiSections = array_keys($productSections);
+            }
+
+            foreach ($taxiSections as $taxiSection) {
+                $productSections = $this->withConfirmedTaxiLists($productSections, $taxiSection);
+            }
         }
         $proposal = $quotation->latestVersion?->proposal_data ?? [];
         $profile = $productCode === 'private_car' ? MotorRiskProfile::fromProposal('private_car', $proposal) : null;
@@ -572,12 +686,35 @@ class InternalQuoteController extends Controller
             : (array_key_exists($section, $tabs) ? $section : 'overview');
         $showResults = in_array($current, ['results', 'versions'], true);
         $showReadiness = in_array($current, ['overview', 'results'], true);
-        $quotation->loadMissing($showResults
-            ? ['latestVersion.options.insurer', 'latestVersion.options.scheme']
-            : ['latestVersion.options']);
+        $loadOptions = $showResults || $current === 'market';
+        $quotation->loadMissing($loadOptions
+            ? ['latestVersion.options.insurer', 'latestVersion.options.scheme', 'customer.addresses', 'product']
+            : ['customer.addresses', 'product', 'latestVersion']);
+
+        if (! $loadOptions) {
+            $quotation->latestVersion?->loadCount('options');
+        }
+
+        $this->attachQuoteGraph($quotation);
 
         if ($showResults) {
-            $versions = $quotation->versions()->reorder()->orderBy('version_number')->with(['options.insurer', 'options.scheme'])->get();
+            $versions = $quotation->versions()->reorder()->orderBy('version_number')->get();
+            $latestLoaded = $quotation->latestVersion;
+
+            if ($latestLoaded instanceof QuoteVersion && $latestLoaded->relationLoaded('options')) {
+                $versions->each(function (QuoteVersion $version) use ($latestLoaded): void {
+                    if ($version->id === $latestLoaded->id) {
+                        $version->setRelation('options', $latestLoaded->options);
+                    }
+                });
+            }
+
+            $pendingVersions = $versions->reject(fn (QuoteVersion $version): bool => $version->relationLoaded('options'));
+
+            if ($pendingVersions->isNotEmpty()) {
+                $pendingVersions->load(['options.insurer', 'options.scheme']);
+            }
+
             $historicalVersions = $versions->filter(fn ($version) => $version->version_number < $latestNumber && $version->options->isNotEmpty());
             $hasEarlierResults = $historicalVersions->isNotEmpty();
         } else {
@@ -588,14 +725,38 @@ class InternalQuoteController extends Controller
 
         $resultSet = $this->ratingResults($quotation, $showResults);
 
+        if ($current === 'results') {
+            $this->referrals->sync($quotation);
+        }
+
         $quotation->loadMissing(['creator', 'policy']);
-        $quoteSelection = $productCode === 'private_car'
-            ? InsurerQuoteSelection::query()->where('quotation_id', $quotation->id)->whereNull('superseded_at')->latest('selected_at')->first()
-            : null;
+        $quoteSelection = InsurerQuoteSelection::query()->where('quotation_id', $quotation->id)->whereNull('superseded_at')->latest('selected_at')->first();
         $latestAttemptId = $quoteSelection instanceof InsurerQuoteSelection
             ? MotorQuoteAttempt::query()->where('quotation_id', $quotation->id)->orderByDesc('attempt_number')->value('id')
             : null;
         $capturedAttempt = $quoteSelection instanceof InsurerQuoteSelection ? ($quoteSelection->snapshot['attempt_id'] ?? null) : null;
+
+        $activityKind = request()->string('kind')->toString();
+        $activityKind = in_array($activityKind, ['insurer', 'edit', 'milestone'], true) ? $activityKind : 'all';
+        $activityEvents = $current === 'activity'
+            ? Activity::query()->where('subject_type', Quotation::class)->where('subject_id', $quotation->id)->pluck('event')
+            : collect();
+        $activityCounts = ['all' => $activityEvents->count(), 'insurer' => 0, 'edit' => 0, 'milestone' => 0];
+
+        foreach ($activityEvents as $event) {
+            $activityCounts[QuoteActivityKind::of((string) $event)]++;
+        }
+
+        $activities = $current === 'activity'
+            ? Activity::query()
+                ->with('causer')
+                ->where('subject_type', Quotation::class)
+                ->where('subject_id', $quotation->id)
+                ->tap(fn ($query) => QuoteActivityKind::constrain($query, $activityKind))
+                ->latest('occurred_at')
+                ->paginate(PageSize::from(request()))
+                ->withQueryString()
+            : collect();
 
         $workspaceUrl = route('quotations.show', $guided ? [
             'quotation' => $quotation,
@@ -613,7 +774,7 @@ class InternalQuoteController extends Controller
             'productSections' => $productSections,
             'capture' => $this->sections->capture($productCode),
             'availability' => $showReadiness && $quotation->brand ? $this->availability->forProduct($quotation->brand, $productCode) : null,
-            'readiness' => $showReadiness ? $this->readiness->assess($quotation) : null,
+            'readiness' => $showReadiness ? $this->readiness->assess($quotation, $current === 'results') : null,
             'filled' => $filled,
             'total' => $total,
             'sectionComplete' => $sectionComplete,
@@ -628,8 +789,17 @@ class InternalQuoteController extends Controller
             'historicalVersions' => $historicalVersions,
             'hasEarlierResults' => $hasEarlierResults,
             'comparison' => $current === 'versions' && $productCode === 'private_car' ? $this->comparison->between($quotation) : null,
-            'activities' => $current === 'activity'
-                ? Activity::query()->where('subject_type', Quotation::class)->where('subject_id', $quotation->id)->latest('occurred_at')->paginate(PageSize::from(request()))->withQueryString()
+            'insurerEmailHistory' => $current === 'activity' && $quotation->brand?->code === 'HBR' && $productCode === 'private_car'
+                ? app(InsurerEmailDispatch::class)->history($quotation)
+                : [],
+            'activities' => $activities,
+            'activityKind' => $activityKind,
+            'activityCounts' => $activityCounts,
+            'quotationNotes' => $current === 'notes'
+                ? app(NoteListing::class)->page($quotation->notes(), request())
+                : collect(),
+            'noteAuthors' => $current === 'notes'
+                ? app(NoteListing::class)->authors($quotation->notes())
                 : collect(),
             'specialist' => $specialist,
             'workflow' => $mode,
@@ -637,7 +807,7 @@ class InternalQuoteController extends Controller
             'submissions' => $current === 'specialist' && $specialist
                 ? $quotation->underwriterSubmissions()->with(['organisation.appetites.product', 'contact', 'assignee', 'responses', 'version'])->latest()->paginate(PageSize::from(request()))->withQueryString()
                 : collect(),
-            'market' => $marketEnabled && in_array($current, ['overview', 'market'], true) ? $marketJourney->present($quotation) : null,
+            'market' => $marketEnabled && $current === 'market' ? $marketJourney->present($quotation) : null,
             'guided' => $guided,
             'guidedSteps' => $guidedSteps,
             'guidedStep' => $guided ? $guidedStep : null,
@@ -666,17 +836,57 @@ class InternalQuoteController extends Controller
                 ? app(OpenGiVehicleDiscovery::class)->present($quotation, auth()->user() instanceof User ? auth()->user() : null)
                 : null,
             'quoteSelection' => $quoteSelection,
+            'quotedOptionCount' => $quotation->latestVersion
+                ? (int) $quotation->latestVersion->options()->where('outcome', 'quoted')->whereNotNull('total')->count()
+                : 0,
             'quoteHandoff' => $productCode === 'private_car'
-                ? QuoteHandoff::query()->where('quotation_id', $quotation->id)->whereNull('superseded_at')->latest('occurred_at')->first()
+                ? tap(
+                    QuoteHandoff::query()->where('quotation_id', $quotation->id)->whereNull('superseded_at')->latest('occurred_at')->first(),
+                    function (?QuoteHandoff $handoff) use ($quotation): void {
+                        if ($handoff instanceof QuoteHandoff) {
+                            app(QuoteHandoffSimulator::class)->ensureReference($quotation);
+                        }
+                    },
+                )
                 : null,
-            'selectionNeedsReview' => $quoteSelection instanceof InsurerQuoteSelection && (
-                ($proposal['insurer_results_stale'] ?? false) === true
-                || (is_string($latestAttemptId) && $capturedAttempt !== $latestAttemptId)
-            ),
+            'selectionNeedsReview' => $quoteSelection instanceof InsurerQuoteSelection
+                && ($quoteSelection->snapshot['source'] ?? null) !== 'direct'
+                && (
+                    ($proposal['insurer_results_stale'] ?? false) === true
+                    || (is_string($latestAttemptId) && $capturedAttempt !== $latestAttemptId)
+                ),
             'simulateHandoff' => app(QuoteHandoffSimulator::class)->allowed(),
             'recentActivities' => $current === 'overview'
                 ? Activity::query()->with('causer')->where('subject_type', Quotation::class)->where('subject_id', $quotation->id)->latest('occurred_at')->limit(8)->get()
                 : collect(),
+            'shortlist' => null,
+            'quoteFiles' => $current === 'documents'
+                ? $quotation->documents()->with('uploader')->latest()->get()
+                : collect(),
+            'saleDocuments' => $current === 'documents'
+                ? app(AllSportNewBusinessDocuments::class)->present(
+                    $quotation->policy,
+                    request()->string('doc')->toString() ?: null,
+                    request()->string('state')->toString() ?: null,
+                    request()->string('q')->toString() ?: null,
+                )
+                : null,
+            'insurerDocuments' => $productCode === 'private_car' && $quotation->brand?->code === 'HBR' && in_array($current, ['overview', 'documents'], true)
+                ? app(InsurerDocumentSelection::class)->present($quotation)
+                : null,
+            'insurerConfirmation' => $productCode === 'private_car' && $quotation->brand?->code === 'HBR' && in_array($current, ['overview', 'documents'], true)
+                ? app(InsurerQuoteConfirmationRecorder::class)->present($quotation)
+                : null,
+            'esignPack' => $productCode === 'private_car' && $quotation->brand?->code === 'HBR' && in_array($current, ['overview', 'documents'], true)
+                ? $quotation->esignPacks()->orderByDesc('version_number')->first()
+                : null,
+            'esignRequest' => $productCode === 'private_car' && $quotation->brand?->code === 'HBR' && in_array($current, ['overview', 'documents'], true)
+                ? app(ESignPackBuilder::class)->requestForm(
+                    $quotation,
+                    ESignRequestDispatch::SUBJECT,
+                    app(ESignRequestDispatch::class)->draftBody($quotation),
+                )
+                : null,
             'underwriterContacts' => $current === 'specialist' && $specialist ? UnderwriterContact::query()
                 ->with('organisation')
                 ->where('status', RecordStatus::Active)
@@ -698,7 +908,21 @@ class InternalQuoteController extends Controller
             'quotation' => $quotation,
             'journey' => 'guided',
             'step' => 'results',
-        ])->with('status', 'Insurer quotation selected. Cover has not been bound and no insurer was contacted.');
+        ])->with('status', 'Insurer quotation selected. Cover has not been bound and no insurer was contacted.')
+            ->with('premium_delivery', true);
+    }
+
+    public function recalculateInsurerPrice(Request $request, Quotation $quotation, InsurerQuoteSelector $selector): RedirectResponse
+    {
+        $this->authorize('view', $quotation);
+        abort_unless($request->user()?->hasPermission('quotes.create') === true, 403);
+        $selector->recalculate($quotation, $request->user());
+
+        return redirect()->route('quotations.show', [
+            'quotation' => $quotation,
+            'journey' => 'guided',
+            'step' => 'results',
+        ])->with('status', 'The customer price was recalculated. The insurer premium was not changed and cover was not bound.');
     }
 
     public function clearInsurerQuote(Request $request, Quotation $quotation, InsurerQuoteSelector $selector): RedirectResponse
@@ -744,20 +968,59 @@ class InternalQuoteController extends Controller
             ->with('status', 'Simulated broker handoff recorded. Open GI was not contacted.');
     }
 
-    public function purchase(Quotation $quotation): View
+    public function purchase(Quotation $quotation, SimulatedCheckout $checkout, CustomerOfferGate $offers): View
     {
         $this->authorize('view', $quotation);
+        abort_unless($checkout->allowed(), 403);
+        $offers->assertSettled($quotation);
+        $selection = $this->currentSelection($quotation);
+        abort_unless($selection instanceof InsurerQuoteSelection, 404);
+        $quotation->loadMissing(['customer', 'brand', 'product']);
+        $payment = SimulatedPayment::query()->where('quotation_id', $quotation->id)->latest()->first();
+
+        return view('quotations.purchase', [
+            'quotation' => $quotation,
+            'selection' => $selection,
+            'payment' => $payment,
+            'idempotencyKey' => (string) Str::ulid(),
+        ]);
+    }
+
+    public function storePurchase(Request $request, Quotation $quotation, SimulatedCheckout $checkout): RedirectResponse
+    {
+        $this->authorize('view', $quotation);
+        abort_unless($request->user()?->hasPermission('quotes.create') === true, 403);
+        $validated = $request->validate([
+            'outcome' => ['required', 'in:success,declined,cancelled'],
+            'idempotency_key' => ['required', 'string', 'max:40'],
+        ]);
+        $selection = $this->currentSelection($quotation);
+
+        if (! $selection instanceof InsurerQuoteSelection) {
+            throw ValidationException::withMessages([
+                'outcome' => 'Select an insurer quotation before the demonstration payment.',
+            ]);
+        }
+
+        $payment = $checkout->complete($quotation, $selection, $request->user(), $validated['outcome'], $validated['idempotency_key']);
+        $message = match ($payment->status) {
+            'succeeded' => 'Payment successful — simulated. No money was taken.',
+            'declined' => 'Simulated payment declined. The quotation was not purchased.',
+            default => 'Simulated payment cancelled. The quotation was not purchased.',
+        };
+
+        return redirect()->route('quotations.purchase', $quotation)->with('status', $message);
+    }
+
+    private function currentSelection(Quotation $quotation): ?InsurerQuoteSelection
+    {
         $selection = InsurerQuoteSelection::query()
             ->where('quotation_id', $quotation->id)
             ->whereNull('superseded_at')
             ->latest('selected_at')
             ->first();
-        abort_unless($selection instanceof InsurerQuoteSelection, 404);
 
-        return view('quotations.purchase', [
-            'quotation' => $quotation,
-            'selection' => $selection,
-        ]);
+        return $selection instanceof InsurerQuoteSelection ? $selection : null;
     }
 
     /**
@@ -799,6 +1062,17 @@ class InternalQuoteController extends Controller
      */
     private function customerTitles(Quotation $quotation): array
     {
+        if ($quotation->product?->code === 'taxi') {
+            return [
+                'Mr' => 'Mr',
+                'Mrs' => 'Mrs',
+                'Miss' => 'Miss',
+                'Ms' => 'Ms',
+                'Dr' => 'Dr',
+                'Mx' => 'Mx',
+            ];
+        }
+
         if ($quotation->product?->code !== 'private_car' || ! $quotation->brand instanceof Brand) {
             return [];
         }
@@ -867,6 +1141,23 @@ class InternalQuoteController extends Controller
             ->with('status', $message);
     }
 
+    private function attachQuoteGraph(Quotation $quotation): void
+    {
+        $version = $quotation->latestVersion;
+
+        if ($version === null || ! $version->relationLoaded('options')) {
+            return;
+        }
+
+        $version->setRelation('quotation', $quotation);
+
+        foreach ($version->options ?? [] as $option) {
+            if ($option->quote_version_id === $version->id) {
+                $option->setRelation('quoteVersion', $version);
+            }
+        }
+    }
+
     public function value(Quotation $quotation, string $section, string $name): string
     {
         $proposal = $quotation->latestVersion?->proposal_data ?? [];
@@ -892,6 +1183,44 @@ class InternalQuoteController extends Controller
      * @param  array<string, array{label: string, note: string, fields: list<array<string, mixed>>}>  $sections
      * @return array<string, array{label: string, note: string, fields: list<array<string, mixed>>}>
      */
+    /**
+     * @return array<string, string>
+     */
+    private function guidedSteps(string $productCode): array
+    {
+        return match ($productCode) {
+            'private_car' => [
+                'customer' => 'Customer',
+                'vehicle' => 'Vehicle',
+                'driver' => 'Drivers',
+                'address' => 'Address',
+                'cover' => 'Cover',
+                'review' => 'Review',
+                'results' => 'Insurer results',
+            ],
+            'taxi' => [
+                'customer' => 'Customer',
+                'vehicle' => 'Vehicle',
+                'cover' => 'Cover',
+                'about' => 'About you',
+                'licence' => 'Licence',
+                'history' => 'History',
+                'convictions' => 'Convictions',
+                'review' => 'Review',
+                'results' => 'Insurer results',
+            ],
+            'home' => [
+                'customer' => 'Customer',
+                'property' => 'Property',
+                'cover' => 'Cover',
+                'history' => 'History',
+                'review' => 'Review',
+                'results' => 'Insurer results',
+            ],
+            default => [],
+        };
+    }
+
     private function withConfirmedTaxiLists(array $sections, string $section): array
     {
         $applied = $this->taxiCatalogue->apply([
@@ -911,7 +1240,7 @@ class InternalQuoteController extends Controller
     /**
      * @return Collection<int, Product>
      */
-    private function products(): Collection
+    private function products(bool $listed = true): Collection
     {
         $brandId = Context::get('brand_id');
         $ids = is_string($brandId) ? $this->channels->agentIds($brandId) : [];
@@ -919,7 +1248,8 @@ class InternalQuoteController extends Controller
         return Product::query()
             ->where('status', 'active')
             ->whereIn('id', $ids)
-            ->orderBy('name')
+            ->when($listed, fn ($query) => $query->brokerCatalogue())
+            ->when(! $listed, fn ($query) => $query->orderBy('name'))
             ->get();
     }
 

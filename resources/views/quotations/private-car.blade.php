@@ -2,7 +2,7 @@
 @section('content')
     <header class="page-header quote-head">
         <div class="quote-head-row">
-            <h1>{{ $quotation->reference }} — {{ $quotation->customer?->display_name ?? 'Customer not recorded' }}</h1>
+            <h1>{{ $quotation->reference }} — {{ $quotation->customer?->display_name ?? 'Customer not recorded' }} <x-info-tip>Saving keeps the answers on this quotation. A stored total is not an insurer price until a quotation is confirmed.</x-info-tip></h1>
             @include('quotations.partials.ionad-code-button')
         </div>
         <p>{{ $completeness['filled'] }} of {{ $completeness['total'] }} required details</p>
@@ -11,14 +11,9 @@
     @if (session('status'))
         <div class="banner" role="status">{{ session('status') }}</div>
     @endif
-    @if (($workflow ?? 'underwriter_panel') === 'online')
-        <div class="banner">This is a Got 2 Insure online quotation. Private Car rating is not connected. Saving a new version keeps the earlier answers. No insurer has been contacted, and a stored total is not an insurer price.</div>
-    @else
-        <div class="banner">This is an agent preparation workspace. No insurer, comparison website, or mailbox has been contacted. A stored total is not an insurer quotation.</div>
-    @endif
     @include('sales-coach.panel')
     @if ($assessment['sample'])
-        <div class="banner">This quotation was created while checking the workspace. It is demonstration data, not a genuine customer enquiry, and must not be sent to an underwriter.</div>
+        <p class="hint">Do not send this quotation to an underwriter.</p>
     @endif
     <nav class="tabs quote-sections" aria-label="Private Car sections">
         @foreach ($sections as $key => $label)
@@ -134,6 +129,9 @@
             <p>No comparison website is connected. Eòlas does not submit customer details to Compare the Market, Go.Compare, or any other site. A manually recorded indication can be added in a later phase and will stay separate from an underwriter offer.</p>
         </section>
     @elseif ($section === 'intelligence')
+        @if (! empty($sourcing))
+            @include('quotations.partials.ask-eolas-analysis', ['insightInline' => true])
+        @endif
         <section class="card card-pad">
             <h2><x-icon name="chart" /> Stored submission evidence</h2>
             <p>{{ $evidence['note'] }} No mailbox has been read and no underwriter is ranked.</p>
@@ -168,6 +166,14 @@
     @elseif ($section === 'recommendation')
         @include('quotations.partials.underwriter-recommendation')
     @elseif ($section === 'documents')
+        @include('documents.partials.desk', [
+            'intro' => 'Upload, view and manage documents for this quotation.',
+            'action' => route('documents.store'),
+            'hidden' => ['customer_id' => $quotation->customer_id, 'quotation_id' => $quotation->id],
+            'documents' => $quoteFiles ?? collect(),
+            'requirements' => ($saleDocuments['requirements'] ?? null) instanceof \Illuminate\Support\Collection ? $saleDocuments['requirements'] : collect(),
+            'due' => isset($saleDocuments['due_on']) ? 'Chase '.(isset($saleDocuments['task']) ? uk_date($saleDocuments['task']->due_at) : 'in 3 days').' if anything is still missing. Documents are due '.uk_date($saleDocuments['due_on']).'.' : null,
+        ])
         <section class="card card-pad">
             <h2><x-icon name="file" /> Risk presentation</h2>
             @forelse ($submissions as $submission)
@@ -185,7 +191,7 @@
         <section class="card card-pad">
             <h2>Activity</h2>
             @forelse ($activities as $activity)
-                <p>{{ uk_datetime($activity->occurred_at) }} · {{ $activity->description }}</p>
+                @include('quotations.partials.activity-line', ['activity' => $activity])
             @empty
                 <p>No activity is recorded on this quotation yet.</p>
             @endforelse
@@ -203,7 +209,10 @@
                 <div><dt>Registration</dt><dd>{{ $profile->display('registration', $catalogue) }}</dd></div>
                 <div><dt>Cover</dt><dd>{{ $profile->display('cover_type', $catalogue) }}</dd></div>
                 <div><dt>Occupation</dt><dd>{{ $profile->display('occupation', $catalogue) }}</dd></div>
-                <div><dt>Sporting profession</dt><dd>{{ $profile->display('sporting_profession', $catalogue) }}</dd></div>
+                @if ($quotation->brand?->code === 'HBR')
+                    <div><dt>Sporting profession</dt><dd>{{ $profile->display('sporting_profession', $catalogue) }}</dd></div>
+                    <div><dt>Team / club</dt><dd>{{ $profile->display('team_club', $catalogue) }}</dd></div>
+                @endif
                 <div><dt>Postcode</dt><dd>{{ $profile->display('postcode', $catalogue) }}</dd></div>
                 <div><dt>Start date</dt><dd>{{ $profile->display('inception_date', $catalogue) }}</dd></div>
                 <div><dt>Stored total</dt><dd>{{ money($quotation->latestVersion?->total) }}</dd></div>

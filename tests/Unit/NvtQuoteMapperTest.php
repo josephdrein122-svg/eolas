@@ -27,6 +27,8 @@ class NvtQuoteMapperTest extends TestCase
         $this->assertSame('comprehensive', $request['Policies'][0]['CoverType']);
         $this->assertSame('N', $request['Policies'][0]['NCBProtected']);
         $this->assertSame('35000', $request['Policies'][0]['PolicyUsages'][0]['TotalMileage']);
+        $this->assertSame('30000', $request['Policies'][0]['PolicyUsages'][0]['BusinessMileage']);
+        $this->assertNotContains('business_mileage', $mapped['unplaced']);
         $this->assertSame('TX12ABC', $request['Vehicles'][0]['Registration']);
         $this->assertSame('TX', $request['Vehicles'][0]['VehicleType']);
         $this->assertSame('N', $request['Vehicles'][0]['LeftHandDrive']);
@@ -59,7 +61,9 @@ class NvtQuoteMapperTest extends TestCase
         $encoded = (string) json_encode($mapped['request']);
 
         $this->assertContains('Policies.0.VolXS', $mapped['missing']);
-        $this->assertContains('Drivers.0.LicenceNumber', $mapped['missing']);
+        $this->assertNotContains('Drivers.0.LicenceNumber', $mapped['missing']);
+        $this->assertContains('Drivers.LicenceNumber', $mapped['omitted']);
+        $this->assertArrayNotHasKey('LicenceNumber', $mapped['request']['Drivers'][0]);
         $this->assertContains('Drivers.0.Person.ResidentDate', $mapped['missing']);
         $this->assertContains('Drivers.0.Person.MainOccupation', $mapped['missing']);
         $this->assertContains('CompanyDetails.0.LegalType', $mapped['missing']);
@@ -237,6 +241,22 @@ class NvtQuoteMapperTest extends TestCase
         $this->assertSame('KGM NVT IHP', $quotes[3]['scheme']);
         $this->assertSame('Filter Fail', $quotes[0]['reason']);
         $this->assertNotContains('2131.10', array_column($quotes, 'premium'));
+        $this->assertSame([], $quotes[3]['source']);
+    }
+
+    public function test_an_unrecognised_scheme_value_is_kept_with_the_quotation(): void
+    {
+        $quotes = (new NvtResponseReader)->quotes([
+            'SCHEMERESULT' => [[
+                'RSS_INSURER' => 'Eridge',
+                'RSS_PREMIUM' => '10',
+                'RSS_STATUS' => 'Complete',
+                'RSS_BROKERFEE' => '4.50',
+            ]],
+        ]);
+
+        $this->assertSame('10.00', $quotes[0]['premium']);
+        $this->assertSame(['RSS_BROKERFEE' => '4.50'], $quotes[0]['source']);
     }
 
     public function test_optional_cover_is_kept_from_the_panel(): void

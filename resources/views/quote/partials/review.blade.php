@@ -10,7 +10,7 @@
     $plan = isset($terms) && is_numeric($premium) ? $terms->monthly($premium) : null;
 @endphp
 <section class="compare-sheet">
-    <h1>Your summary</h1>
+    <h1>Your summary <x-info-tip>This summary is saved with the quotation. It does not buy a policy.</x-info-tip></h1>
     <p class="hint">Saved in Eòlas as {{ $quotation?->reference }}. This does not buy a policy.</p>
     @if (($quotation?->latestVersion?->proposal_data['reservation']['status'] ?? null) === 'callback_requested')
         <div class="banner" role="status">A callback has been requested. This quotation is reserved for an agent. It is not a bound insurance policy.</div>

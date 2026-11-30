@@ -69,7 +69,7 @@ class CommandCentre
             'products' => Product::query()
                 ->where('status', 'active')
                 ->whereHas('brands', fn ($query) => $query->where('brands.id', Context::get('brand_id'))->where('brand_product.is_active', true))
-                ->orderBy('name')
+                ->brokerCatalogue()
                 ->get(),
         ];
     }

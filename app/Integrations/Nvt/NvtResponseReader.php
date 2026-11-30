@@ -292,7 +292,39 @@ class NvtResponseReader
             'expires_at' => $this->text($item['RSS_QUOTEEXPIRYDATETIME'] ?? null),
             'instructions' => null,
             'extra' => [],
+            'source' => $this->schemeSource($item),
         ];
+    }
+
+    /**
+     * Scalar scheme values that the named columns above do not already keep.
+     * The NVT request is unchanged. This only retains the response.
+     *
+     * @param  array<string, mixed>  $item
+     * @return array<string, string>
+     */
+    private function schemeSource(array $item): array
+    {
+        $kept = [
+            'RSS_INSURER', 'RSS_STATUS', 'RSS_PREMIUM', 'RSS_REFERENCE', 'RSS_SCHEMENAME',
+            'RSS_VOLXS', 'RSS_POLXS', 'RSS_INSPREMTAX', 'RSS_FEE', 'RSS_STATUSMESSAGE',
+            'RSS_REFERRAL', 'RSS_QUOTEEXPIRYDATETIME',
+        ];
+        $source = [];
+
+        foreach ($item as $key => $value) {
+            if (! is_string($key) || in_array($key, $kept, true)) {
+                continue;
+            }
+
+            $text = $this->text($value);
+
+            if ($text !== null) {
+                $source[$key] = $text;
+            }
+        }
+
+        return $source;
     }
 
     /**

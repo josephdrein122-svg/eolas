@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<processMessageResponse>
+    <return><![CDATA[<xmlreply><result>OK</result><apmdata><prospect><p.cm><refno>DRTX001</refno></p.cm></prospect><apmpolicy><p.py><polref>DRTX001PC1</polref></p.py></apmpolicy></apmdata><licenceKey>test-licence-value</licenceKey></xmlreply>]]></return>
+</processMessageResponse>

@@ -2,7 +2,7 @@
 @section('content')
     <header class="page-header">
         <div>
-            <h1>Needs an agent</h1>
+            <h1>Needs an agent <x-info-tip>These quotations are waiting for an adviser. A stored total is not a premium.</x-info-tip></h1>
             <p>Got 2 Insure online Private Car quotations. Nothing in this queue has been sent to an insurer, and a stored total is not a premium.</p>
         </div>
     </header>

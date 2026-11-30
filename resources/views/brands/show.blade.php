@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-    <header class="page-header"><div><h1>{{ $brand->name }}</h1><p>{{ $brand->legalEntity->name }} · {{ $brand->code }}</p></div></header>
+    <header class="page-header"><div><h1>{{ $brand->name }} <x-info-tip>Brand details used on quotations and documents for this broker.</x-info-tip></h1><p>{{ $brand->legalEntity->name }} · {{ $brand->code }}</p></div></header>
     @if (($official = $brand->settings->firstWhere('key', 'official_details')) && ($official->value['status'] ?? '') === 'unconfirmed')
         <div class="banner">{{ $official->value['text'] }}</div>
     @endif

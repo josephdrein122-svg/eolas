@@ -14,6 +14,7 @@ enum UnderwriterSubmissionStatus: string
     case Accepted = 'accepted';
     case Withdrawn = 'withdrawn';
     case ClosedWithoutResponse = 'closed_without_response';
+    case ResponseReceived = 'response_received';
 
     public function label(): string
     {
@@ -28,6 +29,7 @@ enum UnderwriterSubmissionStatus: string
             self::Accepted => 'Accepted',
             self::Withdrawn => 'Withdrawn',
             self::ClosedWithoutResponse => 'Closed without response',
+            self::ResponseReceived => 'Response received — Awaiting review',
         };
     }
 
@@ -38,6 +40,17 @@ enum UnderwriterSubmissionStatus: string
             self::Declined, self::Expired, self::Withdrawn, self::ClosedWithoutResponse => 'badge-danger',
             self::Referred, self::InformationRequested => 'badge-warning',
             default => 'badge-info',
+        };
+    }
+
+    public function tone(): string
+    {
+        return match ($this) {
+            self::Draft => 'is-draft',
+            self::AwaitingResponse => 'is-sent',
+            self::Quoted, self::Accepted => 'is-quoted',
+            self::Declined, self::Withdrawn, self::Expired, self::ClosedWithoutResponse => 'is-declined',
+            self::Referred, self::InformationRequested, self::ResponseReceived => 'is-review',
         };
     }
 
@@ -53,7 +66,7 @@ enum UnderwriterSubmissionStatus: string
     {
         return array_values(array_filter(
             array_map(fn (self $status): string => $status->value, self::cases()),
-            fn (string $value): bool => ! in_array($value, [self::Draft->value, self::ClosedWithoutResponse->value], true),
+            fn (string $value): bool => ! in_array($value, [self::Draft->value, self::ClosedWithoutResponse->value, self::ResponseReceived->value], true),
         ));
     }
 }

@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
+use App\Models\ApprovedLoginLocation;
 use App\Models\Role;
 use App\Models\Team;
 use App\Models\User;
 use App\Services\ActivityRecorder;
+use App\Services\Security\ClientAddress;
+use App\Support\AccessCatalogue;
 use App\Support\PageSize;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -17,18 +20,46 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
-    public function index(): View
+    public function index(ClientAddress $addresses): View
     {
         $this->authorize('viewAny', User::class);
         $brands = auth()->user()->accessibleBrands();
-        $roles = Role::query()->with('permissions')->orderBy('name')->get();
+        $roles = Role::query()->orderBy('name')->get();
+        $assignable = $roles->whereIn('slug', AccessCatalogue::assignableRoleSlugs())->keyBy('slug');
+        $roleGroups = collect(AccessCatalogue::roleGroups())
+            ->map(fn (array $slugs) => collect($slugs)->map(fn (string $slug) => $assignable->get($slug))->filter()->values())
+            ->filter(fn ($group) => $group->isNotEmpty());
+        $search = trim(request()->string('q')->toString());
+        $roleId = request()->string('role')->toString();
+
+        $users = User::query()
+            ->with(['roles.permissions', 'brands', 'teams'])
+            ->when($search !== '', function ($query) use ($search): void {
+                $term = '%'.str_replace(['%', '_'], '', $search).'%';
+                $query->where(function ($query) use ($term): void {
+                    $query->where('name', 'like', $term)
+                        ->orWhere('email', 'like', $term)
+                        ->orWhere('job_title', 'like', $term)
+                        ->orWhereHas('roles', fn ($query) => $query->where('name', 'like', $term))
+                        ->orWhereHas('brands', fn ($query) => $query->where('name', 'like', $term));
+                });
+            })
+            ->when($roleId !== '', fn ($query) => $query->whereHas('roles', fn ($query) => $query->where('roles.id', $roleId)))
+            ->orderBy('name')
+            ->paginate(PageSize::from(request()))
+            ->withQueryString();
 
         return view('users.index', [
-            'users' => User::query()->with(['roles.permissions', 'brands', 'teams'])->orderBy('name')->paginate(PageSize::from(request()))->withQueryString(),
+            'users' => $users,
             'roles' => $roles,
-            'rolePermissions' => $roles->mapWithKeys(fn (Role $role): array => [$role->id => $role->permissions->pluck('name')->values()->all()]),
+            'roleGroups' => $roleGroups,
             'brands' => $brands,
             'teams' => Team::query()->whereIn('brand_id', $brands->modelKeys())->orderBy('name')->get(),
+            'filters' => ['q' => $search, 'role' => $roleId],
+            'activeCount' => User::query()->where('status', 'active')->count(),
+            'locations' => ApprovedLoginLocation::query()->orderBy('location_name')->get(),
+            'currentIp' => $addresses->presented(request()),
+            'canManage' => auth()->user()->can('create', User::class),
         ]);
     }
 
@@ -47,6 +78,7 @@ class UserController extends Controller
                 'password' => $request->validated('password'),
                 'job_title' => $request->validated('job_title'),
                 'status' => 'active',
+                'requires_approved_location' => $this->requiresApprovedLocation($request),
                 'current_brand_id' => $brands->first(),
             ]);
 
@@ -95,6 +127,7 @@ class UserController extends Controller
                 'email' => $request->validated('email'),
                 'job_title' => $request->validated('job_title'),
                 'status' => $request->validated('status'),
+                'requires_approved_location' => $this->requiresApprovedLocation($request),
             ])->save();
 
             $user->brands()->sync($allBrands->mapWithKeys(fn (string $id): array => [$id => ['is_default' => $id === $defaultBrand]])->all());
@@ -119,9 +152,21 @@ class UserController extends Controller
             'status' => $request->validated('status'),
             'role_id' => $request->validated('role_id'),
             'brand_ids' => $brands->all(),
+            'requires_approved_location' => $this->requiresApprovedLocation($request),
         ]);
 
         return back()->with('status', 'User updated.');
+    }
+
+    private function requiresApprovedLocation(StoreUserRequest|UpdateUserRequest $request): bool
+    {
+        $role = Role::query()->find($request->validated('role_id'));
+
+        if ($role?->slug === 'super-administrator') {
+            return false;
+        }
+
+        return ! $request->boolean('allow_remote_login');
     }
 
     public function resetPassword(User $user, ActivityRecorder $activity): RedirectResponse

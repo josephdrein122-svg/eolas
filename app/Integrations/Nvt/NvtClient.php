@@ -44,12 +44,9 @@ class NvtClient
             ];
         }
 
-        $stripped = $this->translator->withoutUnverified($answers);
-        $answers = $stripped['answers'];
-        $prepared = $this->translator->translate(
-            $answers,
-            $this->translator->listsFrom($this->enumerations(array_values($this->translator->fields()))),
-        );
+        $lists = $this->translator->listsFrom($this->enumerations(array_values($this->translator->fields())));
+        $stripped = $this->translator->withoutUnverified($this->translator->prepare($answers), $lists);
+        $prepared = $this->translator->translate($stripped['answers'], $lists);
 
         if ($prepared['unresolved'] !== []) {
             return $this->blocked('quote', 'A coded answer is not in the confirmed NVT list.', [
@@ -102,7 +99,7 @@ class NvtClient
                 'addons' => $this->reader->addons($payload),
                 'request' => $mapped['request'],
             ];
-        }, true);
+        }, true, null, null, $this->taxiUrl('quote'));
     }
 
     /**
@@ -240,7 +237,7 @@ class NvtClient
             'operation' => 'vehicle',
             'called' => true,
             'vehicle' => $this->reader->vehicle($payload),
-        ], true, true);
+        ], true, true, null, $this->taxiUrl('vehicle'));
     }
 
     /**
@@ -263,7 +260,7 @@ class NvtClient
             'called' => true,
             'type' => $type,
             'enumerations' => $this->reader->enumerations($payload),
-        ], true);
+        ], true, null, null, $this->taxiUrl('enumeration'));
 
         $this->rememberEnumeration($type, $result);
 
@@ -276,6 +273,25 @@ class NvtClient
      * @param  list<string>  $types
      * @return array<string, array<string, mixed>>
      */
+    /**
+     * @param  list<string>  $types
+     * @return array<string, array<string, mixed>>
+     */
+    public function cachedEnumerations(array $types): array
+    {
+        $results = [];
+
+        foreach (array_values(array_unique($types)) as $type) {
+            $cached = $this->cachedEnumeration($type);
+
+            if (is_array($cached)) {
+                $results[$type] = $cached;
+            }
+        }
+
+        return $results;
+    }
+
     public function enumerations(array $types): array
     {
         $results = [];
@@ -307,8 +323,8 @@ class NvtClient
             return $results;
         }
 
-        $environment = (string) config('integrations.providers.nvt.environment', 'uat');
-        $url = (string) config('integrations.providers.nvt.endpoints.'.$environment.'.enumeration', '');
+        $environment = $this->taxiEnvironment();
+        $url = (string) ($this->taxiUrl('enumeration') ?? '');
 
         if (! in_array($environment, ['uat', 'live'], true) || $url === '' || $this->username() === '' || $this->password() === '') {
             foreach ($missing as $type) {
@@ -355,6 +371,30 @@ class NvtClient
      * @param  array<string, mixed>  $request
      * @return array<string, mixed>
      */
+    private function taxiEnvironment(): string
+    {
+        $chosen = (string) config('integrations.providers.nvt.taxi_environment', '');
+
+        if (! in_array($chosen, ['uat', 'live'], true)) {
+            $chosen = (string) config('integrations.providers.nvt.environment', 'uat');
+        }
+
+        return in_array($chosen, ['uat', 'live'], true) ? $chosen : 'uat';
+    }
+
+    private function taxiUrl(string $operation): ?string
+    {
+        $url = trim((string) config('integrations.providers.nvt.endpoints.'.$this->taxiEnvironment().'.'.$operation, ''));
+
+        if ($url !== '') {
+            return $url;
+        }
+
+        $fallback = trim((string) config('integrations.providers.nvt.endpoints.'.config('integrations.providers.nvt.environment', 'uat').'.'.$operation, ''));
+
+        return $fallback !== '' ? $fallback : null;
+    }
+
     private function call(string $operation, array $request, callable $parse, bool $requireAuthentication = false, ?bool $enabled = null, ?string $auditOperation = null, ?string $urlOverride = null, ?string $username = null, ?string $password = null): array
     {
         $recorded = $auditOperation ?? $operation;
@@ -541,6 +581,9 @@ class NvtClient
             'MaritalStatus',
             'MainEmploymentCategory',
             'TaxiLicenceAuth',
+            'Occupation',
+            'Employer',
+            'CompanyType',
         ];
     }
 
@@ -582,10 +625,9 @@ class NvtClient
         Cache::put($this->enumerationCacheKey($type), $result, now()->addHours(12));
     }
 
-    private function enumerationCacheKey(string $type): string
+    public function enumerationCacheKey(string $type): string
     {
-        $environment = (string) config('integrations.providers.nvt.environment', 'uat');
-        $url = (string) config('integrations.providers.nvt.endpoints.'.$environment.'.enumeration', '');
+        $url = (string) ($this->taxiUrl('enumeration') ?? '');
 
         return 'nvt.enumeration.'.sha1($url.'|'.$type);
     }

@@ -53,9 +53,11 @@ class QuoteJourneyPhase6Test extends TestCase
             ->assertSee('data-customer-search', false)
             ->assertSee('data-searchable', false)
             ->assertSee('data-wait="Starting the quotation"', false)
-            ->assertSee('Taxi — rating switched off', false)
-            ->assertSee('Home — provider not configured', false)
-            ->assertSee('Private Car')
+            ->assertSeeInOrder(['Taxi — rating switched off', 'Courier', 'Private Car'])
+            ->assertDontSee('Home — provider not configured')
+            ->assertDontSee('GAP')
+            ->assertDontSee('Wedding')
+            ->assertDontSee('Commercial')
             ->assertDontSee('robin.caller.phase6@example.com');
 
         $this->actingAs($agent)->getJson(route('quotations.customers.search', ['q' => 'Rob']))
@@ -100,18 +102,41 @@ class QuoteJourneyPhase6Test extends TestCase
             ->assertOk()
             ->assertSee('Search registration')
             ->assertSee('data-vehicle-search', false)
+            ->assertSee('data-vehicle-technical="1"', false)
+            ->assertSee('name="risk[abi_code]"', false)
             ->assertSee('data-wait="Saving the quotation"', false);
 
-        $this->actingAs($agent)->get(route('quotations.show', ['quotation' => $taxi, 'section' => 'cover']))
-            ->assertOk()
+        $customerPage = $this->actingAs($agent)->get(route('quotations.show', ['quotation' => $taxi, 'journey' => 'guided', 'step' => 'customer']));
+        $customerPage->assertOk()
+            ->assertSee('name="title"', false)
+            ->assertSee('<option value="Mr"', false);
+
+        $coverPage = $this->actingAs($agent)->get(route('quotations.show', ['quotation' => $taxi, 'section' => 'cover']));
+        $coverPage->assertOk()
+            ->assertSee('journey-steps', false)
+            ->assertSee('quote-dock', false)
+            ->assertSee('data-searchable', false)
             ->assertSee('Where is the vehicle kept during the day?')
             ->assertSee('Where is the vehicle kept overnight?')
-            ->assertSee('Local licensing authority');
+            ->assertSee('Local licensing authority')
+            ->assertSee('data-show-unless-values="SDP,SDPC"', false);
+        $coverHtml = $coverPage->getContent();
+        $this->assertLessThan(strpos($coverHtml, 'name="risk[business_mileage]"'), strpos($coverHtml, 'Private mileage'));
 
-        $this->actingAs($agent)->get(route('quotations.show', ['quotation' => $taxi, 'section' => 'about']))
-            ->assertOk()
+        $aboutPage = $this->actingAs($agent)->get(route('quotations.show', ['quotation' => $taxi, 'section' => 'about']));
+        $aboutPage->assertOk()
             ->assertSee('Search address')
-            ->assertSee('Occupation');
+            ->assertSee('Occupation')
+            ->assertSee('UK resident since birth?')
+            ->assertDontSee('name="risk[title]"', false)
+            ->assertDontSee('name="risk[first_name]"', false)
+            ->assertDontSee('name="risk[phone]"', false);
+        $aboutHtml = $aboutPage->getContent();
+        $this->assertLessThan(strpos($aboutHtml, 'name="risk[occupation_code]"'), strpos($aboutHtml, 'name="risk[occupation]"'));
+
+        $this->actingAs($agent)->get(route('quotations.show', ['quotation' => $taxi, 'journey' => 'guided', 'step' => 'convictions']))
+            ->assertOk()
+            ->assertDontSee('name="risk[convictions_details]"', false);
 
         $this->actingAs($agent)->postJson(route('quote.taxi.vehicle'), ['registration' => 'AB12 CDE'])
             ->assertOk()
@@ -182,7 +207,7 @@ class QuoteJourneyPhase6Test extends TestCase
             ->assertSee('Overnight parking')
             ->assertSee('Search uses NVT for the vehicle details')
             ->assertDontSee('/quote/taxi/vehicle-lookup', false)
-            ->assertSee('no premium is calculated');
+            ->assertSee('No premium is calculated');
 
         $start = $this->post(route('quote.all-sport.private-car.store'), [
             'registration' => 'AB12CDE',
@@ -202,15 +227,17 @@ class QuoteJourneyPhase6Test extends TestCase
             ->assertOk()
             ->assertSee('Private Car Insurance')
             ->assertSee('Start car quote')
-            ->assertSee('Continue without a price')
-            ->assertSee('Online rating is not connected');
+            ->assertSee('Taxi Insurance')
+            ->assertSee('Start taxi quote')
+            ->assertDontSee('Continue without a price')
+            ->assertDontSee('Home Insurance');
 
         $this->get(route('quote.riviera.private-car'))
             ->assertOk()
             ->assertSee('Riviera')
             ->assertSee('Who is the registered owner?')
             ->assertSee('Where is the vehicle kept during the day?')
-            ->assertSee('no premium is calculated');
+            ->assertSee('No premium is calculated');
 
         $rivieraStart = $this->post(route('quote.riviera.private-car.store'), [
             'registration' => 'RV12CAR',

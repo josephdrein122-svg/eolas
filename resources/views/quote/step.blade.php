@@ -26,7 +26,7 @@
                 <form method="post" action="{{ $formAction ?? ($token ? route('quote.resume.update', $token) : route('quote.product.store', $product)) }}" data-wait="Saving your answers" data-public-quote data-product="{{ $product }}">
                     @csrf
                     <input type="text" name="company_website" value="" class="sr-only" tabindex="-1" autocomplete="off" aria-hidden="true">
-                    <h1>{{ $step['label'] }}</h1>
+                    <h1>{{ $step['label'] }} <x-info-tip>Your answers are saved with this quotation. Cover is not issued on this page.</x-info-tip></h1>
                     @if (! empty($step['intro']))
                         <p class="hint">{{ $step['intro'] }}</p>
                     @endif
@@ -61,6 +61,8 @@
                             $manualAddress = ! empty($field['manual_address']);
                             $showFields = $field['show_when_fields'] ?? (! empty($field['show_when']['field']) ? [$field['show_when']['field']] : []);
                             $showValues = $field['show_when_values'] ?? (! empty($field['show_when']['value']) ? [$field['show_when']['value']] : []);
+                            $unlessField = (string) ($field['show_unless']['field'] ?? '');
+                            $unlessValues = array_map('strval', is_array($field['show_unless']['values'] ?? null) ? $field['show_unless']['values'] : []);
                             $optionKeys = array_map(fn ($key) => strtolower((string) $key), array_keys($associative ? $options : []));
                             $binary = $associative && count($options) === 2 && (
                                 (in_array('yes', $optionKeys, true) && in_array('no', $optionKeys, true))
@@ -75,7 +77,7 @@
                                 }
                                 $options = $ordered !== [] ? $ordered : $options;
                             }
-                            $searchable = ! $binary && (($field['type'] ?? '') === 'select') && (! empty($field['searchable']) || count($options) >= 8);
+                            $searchable = ! $binary && (($field['type'] ?? '') === 'select');
                             $help = (string) ($field['help'] ?? '');
                             if (isset($customerHelp[$field['name']])) {
                                 $help = $customerHelp[$field['name']];
@@ -90,12 +92,18 @@
                                     $shown = true;
                                 }
                             }
+                            if ($unlessField !== '') {
+                                $unlessChosen = (string) old($unlessField, $answers[$unlessField] ?? '');
+                                if ($unlessChosen === '' || in_array($unlessChosen, $unlessValues, true)) {
+                                    $shown = false;
+                                }
+                            }
                         @endphp
                         @if (is_string($group) && $group !== $lastGroup)
                             <h2 class="quote-group">{{ $group }}</h2>
                             @php $lastGroup = $group; @endphp
                         @endif
-                        <div class="field" @if ($showFields !== []) data-show-when-fields="{{ implode(',', $showFields) }}" data-show-when-values="{{ implode(',', $showValues) }}" @endif @if ($manualAddress) data-address-field @endif @if (($manualAddress && $currentValue === '' && ! $errors->has($field['name'])) || (! $shown && ! $errors->has($field['name']))) hidden @endif>
+                        <div class="field" @if ($showFields !== []) data-show-when-fields="{{ implode(',', $showFields) }}" data-show-when-values="{{ implode(',', $showValues) }}" @endif @if ($unlessField !== '') data-show-unless-field="{{ $unlessField }}" data-show-unless-values="{{ implode(',', $unlessValues) }}" @endif @if ($manualAddress) data-address-field @endif @if (($manualAddress && $currentValue === '' && ! $errors->has($field['name'])) || (! $shown && ! $errors->has($field['name']))) hidden @endif>
                             @if (! empty($field['lookup']))
                                 <div class="reg-lookup" data-vehicle-lookup-root data-lookup-url="{{ $product === 'private_car' ? ($vehicleLookupUrl ?? route('quote.private-car.vehicle')) : route('quote.taxi.vehicle') }}">
                                     <label for="{{ $field['name'] }}">{{ $field['label'] }}</label>
@@ -105,7 +113,7 @@
                                             <x-icon name="search" /> Search registration
                                         </button>
                                     </div>
-                                    <p class="hint" data-vehicle-lookup-status role="status">Search the registration, then confirm the vehicle.</p>
+                                    <p class="hint" data-vehicle-lookup-status role="status">{{ ! empty($nvtVehicleLookup) ? 'Search uses NVT for the vehicle details' : 'Search the registration, then confirm the vehicle.' }}</p>
                                     <article class="card card-pad vehicle-card" data-vehicle-card hidden>
                                         <p class="reg-plate reg-plate-display" data-vehicle-card-registration></p>
                                         <h2 data-vehicle-card-title></h2>
@@ -131,13 +139,37 @@
                             @else
                                 <label for="{{ $field['name'] }}">{{ $field['label'] }}</label>
                                 @if (($field['type'] ?? 'text') === 'select')
-                                    <select id="{{ $field['name'] }}" name="{{ $field['name'] }}" @if ($searchable) data-searchable @endif>
+                                    @php
+                                        $shortcut = is_array($field['code_shortcut'] ?? null) ? $field['code_shortcut'] : null;
+                                        $shortcutCode = (string) ($shortcut['code'] ?? '');
+                                        $shortcutReady = $associative && $shortcutCode !== '' && array_key_exists($shortcutCode, $options);
+                                        $shortcutChosen = $shortcutReady && (string) $currentValue === $shortcutCode;
+                                        $shortcutOther = $shortcutReady && (string) $currentValue !== '' && ! $shortcutChosen;
+                                    @endphp
+                                    @if ($shortcutReady)
+                                        <div class="ask-choices is-binary" data-code-shortcut data-code-shortcut-value="{{ $shortcutCode }}">
+                                            <label class="ask-choice is-tick">
+                                                <input type="radio" name="code_mode_{{ $field['name'] }}" value="preset" @checked($shortcutChosen)>
+                                                <span>{{ $shortcut['label'] }}</span>
+                                            </label>
+                                            <label class="ask-choice is-tick">
+                                                <input type="radio" name="code_mode_{{ $field['name'] }}" value="other" @checked($shortcutOther)>
+                                                <span>Other</span>
+                                            </label>
+                                        </div>
+                                        <input type="hidden" name="{{ $field['name'] }}" value="{{ $shortcutCode }}" data-code-shortcut-preset @disabled(! $shortcutChosen)>
+                                        <div data-code-shortcut-list @if (! $shortcutOther) hidden @endif>
+                                    @endif
+                                    <select id="{{ $field['name'] }}" name="{{ $field['name'] }}" @disabled($shortcutReady && ! $shortcutOther) @if ($searchable) data-searchable @endif>
                                         <option value="">{{ $searchable ? '' : 'Select' }}</option>
                                         @foreach ($options as $value => $text)
                                             @php $optionValue = $associative ? $value : $text; @endphp
                                             <option value="{{ $optionValue }}" @selected((string) $currentValue === (string) $optionValue)>{{ $associative ? $text : $text }}</option>
                                         @endforeach
                                     </select>
+                                    @if ($shortcutReady)
+                                        </div>
+                                    @endif
                                     @include('quotations.partials.unmatched-list-answer', ['field' => $field, 'saved' => $currentValue])
                                 @elseif (($field['type'] ?? 'text') === 'textarea')
                                     <textarea id="{{ $field['name'] }}" name="{{ $field['name'] }}" rows="4">{{ $currentValue }}</textarea>

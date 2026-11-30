@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmlreply>
+    <result>error</result>
+    <error>OICXS: Unable to find vt entry PC/ncb.type, vt : QR44, 99</error>
+</xmlreply>

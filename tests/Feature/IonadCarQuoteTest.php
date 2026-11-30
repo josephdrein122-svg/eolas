@@ -65,6 +65,12 @@ class IonadCarQuoteTest extends TestCase
             ->assertJsonPath('quoteVersion', 1)
             ->assertJsonPath('vehicle.registration', 'DEV24 JNY')
             ->assertJsonPath('vehicle.usage', 'Social use only')
+            ->assertJsonPath('ers.insurer', 'ERS')
+            ->assertJsonPath('ers.url', 'https://etrade.ers.com/')
+            ->assertJsonFragment(['section' => 'Vehicle Details', 'label' => 'Registration Number', 'value' => 'DEV24 JNY'])
+            ->assertJsonFragment(['section' => 'Usage', 'label' => 'Use', 'value' => 'Social, Domestic and Pleasure'])
+            ->assertJsonFragment(['section' => 'About the Policyholder', 'label' => 'First Name', 'value' => 'Casey'])
+            ->assertJsonMissingPath('ers.rates')
             ->assertJsonPath('vehicle.annualMileage', 8000)
             ->assertJsonPath('proposer.firstName', 'Casey')
             ->assertJsonPath('proposer.surname', 'Driver')
@@ -290,7 +296,7 @@ class IonadCarQuoteTest extends TestCase
             ->assertJsonFragment(['field' => 'Business use', 'source' => 'commuting', 'status' => 'unverified'])
             ->assertJsonFragment(['field' => 'Claims', 'source' => 'No answer', 'status' => 'unanswered'])
             ->assertJsonFragment(['field' => 'Additional drivers', 'source' => 'None recorded', 'status' => 'review'])
-            ->assertJsonFragment(['field' => 'Cover', 'source' => 'comprehensive', 'status' => 'unverified']);
+            ->assertJsonFragment(['section' => 'Vehicle Details', 'label' => 'Cover', 'value' => 'Comprehensive']);
     }
 
     public function test_a_disabled_autofill_service_is_not_reported_as_ready(): void

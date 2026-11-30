@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-    <header class="page-header"><div><h1>New demonstration policy</h1><p>This records a policy on the customer file. Card payments are not taken and no insurer is contacted.</p></div></header>
+    <header class="page-header"><div><h1>New policy <x-info-tip>Saves the policy on the customer file. No card payment is taken from this screen.</x-info-tip></h1><p>Record a policy for the customer.</p></div></header>
     <form class="card card-pad" method="post" action="{{ route('policies.store') }}">
         @csrf
         @if ($quotation)
@@ -11,7 +11,7 @@
                 <label for="customer_id">Customer</label>
                 <select id="customer_id" name="customer_id" required>
                     @foreach ($customers as $customer)
-                        <option value="{{ $customer->id }}" @selected(old('customer_id') === $customer->id)>{{ $customer->display_name }}</option>
+                        <option value="{{ $customer->id }}" @selected((string) old('customer_id', request('customer')) === (string) $customer->id)>{{ $customer->display_name }}</option>
                     @endforeach
                 </select>
                 @error('customer_id')<p class="field-error" role="alert">{{ $message }}</p>@enderror

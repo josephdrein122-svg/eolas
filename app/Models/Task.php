@@ -12,9 +12,11 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
-    'brand_id', 'customer_id', 'policy_id', 'quotation_id', 'team_id', 'assigned_user_id',
+    'brand_id', 'customer_id', 'policy_id', 'quotation_id', 'esign_pack_id', 'team_id', 'assigned_user_id',
     'created_by', 'updated_by', 'completed_by', 'title', 'description', 'priority', 'status', 'due_at', 'completed_at',
 ])]
 class Task extends Model
@@ -47,6 +49,11 @@ class Task extends Model
         return $this->belongsTo(Quotation::class);
     }
 
+    public function esignPack(): BelongsTo
+    {
+        return $this->belongsTo(ESignPack::class, 'esign_pack_id');
+    }
+
     public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);
@@ -55,6 +62,16 @@ class Task extends Model
     public function assignee(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_user_id');
+    }
+
+    public function underwriterSubmission(): HasOne
+    {
+        return $this->hasOne(UnderwriterSubmission::class, 'task_id');
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(TaskNote::class)->latest();
     }
 
     public function isOverdue(): bool

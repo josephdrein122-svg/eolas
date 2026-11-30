@@ -76,7 +76,7 @@ class MotorJourneyAnswers
         $business = $this->miles($resolved['business_mileage'] ?? null);
 
         if ($product === 'taxi') {
-            if ($annual !== null && $private !== null && $business !== null && ($private + $business) !== $annual) {
+            if ($this->taxiMileageSplitRequired($values) && $annual !== null && $private !== null && $business !== null && ($private + $business) !== $annual) {
                 $errors[$prefix.'business_mileage'] = 'Private mileage and business mileage must add up to the annual mileage.';
             }
 
@@ -401,6 +401,22 @@ class MotorJourneyAnswers
         $values['residency_unit'] = $this->yearsUnit($brand, 'Person/ResUnit');
 
         return $values;
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     */
+    private function taxiMileageSplitRequired(array $values): bool
+    {
+        $usage = strtolower(trim((string) ($values['usage'] ?? '')));
+
+        if ($usage === '') {
+            return false;
+        }
+
+        return ! in_array($usage, ['sdp', 'sdpc'], true)
+            && ! str_contains($usage, 'pleasure only')
+            && ! str_contains($usage, 'commuting to a single place of work');
     }
 
     /**

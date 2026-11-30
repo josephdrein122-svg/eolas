@@ -1,11 +1,15 @@
 @extends('layouts.app')
 @section('content')
+    <div class="integration-desk">
+    <p class="crumb"><a href="{{ route('integrations.index') }}">Integrations</a> › {{ $currentBrand?->name ?? 'This broker' }} › Events</p>
     <header class="page-header">
         <div>
-            <h1>Integration events</h1>
+            <h1>Integration events <x-info-tip>Imports from the GAP and Wedding quotation websites. Opening this page does not contact an insurer.</x-info-tip></h1>
             <p>Imports from the GAP and Wedding quotation websites. Open GI is not contacted.</p>
         </div>
-        <a class="btn btn-secondary" href="{{ route('integrations.index') }}">Providers</a>
+        <div class="header-actions">
+            <a class="btn" href="{{ route('integrations.index') }}">Providers</a>
+        </div>
     </header>
     <section class="card card-pad">
         <form method="get" class="form-grid">
@@ -58,4 +62,5 @@
         </tbody>
     </table></div></section>
     {{ $events->links() }}
+    </div>
 @endsection

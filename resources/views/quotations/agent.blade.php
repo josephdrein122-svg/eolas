@@ -12,15 +12,115 @@
     @endif
     @php
         $summaryName = $quotation->customer?->display_name ?? 'Customer not recorded';
-        $summaryInitials = collect(preg_split('/\s+/', trim($summaryName)) ?: [])
-            ->filter(fn (string $part): bool => $part !== '')
-            ->take(2)
-            ->map(fn (string $part): string => strtoupper(substr($part, 0, 1)))
-            ->implode('');
+        $sportValues = is_array($quotation->latestVersion?->proposal_data['motor_risk']['values'] ?? null)
+            ? $quotation->latestVersion->proposal_data['motor_risk']['values']
+            : [];
+        $sportLabel = trim((string) ($sportValues['sporting_profession'] ?? ''));
+
+        if (strtolower($sportLabel) === 'other') {
+            $sportLabel = trim((string) ($sportValues['sporting_profession_other'] ?? ''));
+            $sportLabel = $sportLabel !== '' ? $sportLabel : 'Other';
+        }
+
+        $clubLabel = trim((string) ($sportValues['team_club'] ?? ''));
+        $showRiskCount = true;
+        $allSportDesk = $quotation->brand?->code === 'HBR';
+        $quoteStatus = $quotation->workflowLabel();
+
+        if (filled($quotation->purchased_broker_reference)) {
+            $quoteStatus = 'Payment successful';
+        }
+        $summaryInitials = $quotation->customer?->initials() ?? '';
     @endphp
-    <header class="quote-summary">
-        <h1 class="sr-only">{{ $quotation->reference }} — {{ $summaryName }}</h1>
-        <div class="quote-summary-grid">
+    <header @class(['quote-summary', 'is-command' => empty($guided)])>
+        @if (empty($guided))
+            
+        <style>
+p.placement-banner.is-info {
+    display: none;
+}
+.quote-command-main {
+    position: relative;
+    padding-right: 130px;
+}
+img.action.menu {
+    width: 20px;
+    vertical-align: bottom;
+}
+details.quote-menu.circle summary {
+    border-radius: 50px;
+    border: 1.5px solid #00a9a5;
+}
+.quote-edit-risk-btn {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    white-space: nowrap;
+    text-decoration: none;
+}
+
+.quote-edit-risk-icon {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+    .quote-command-main {
+        padding-right: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .quote-edit-risk-btn {
+        position: static;
+        align-self: flex-end;
+        margin-bottom: 12px;
+    }
+}
+
+        </style>
+
+<div class="quote-command-main">
+
+    <a class="btn quote-edit-risk-btn"
+       href="{{ route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => 'customer']) }}">
+        <img src="{{ asset('brand/aonad-icons/edit.svg') }}"
+             alt=""
+             class="quote-edit-risk-icon">
+        <span>Edit risk</span>
+    </a>
+
+    <h1>
+        <span class="quote-code">{{ $quotation->reference }} — {{ $summaryName }}</span>
+        <span @class(['status-pill', 'is-selected' => $quoteSelection && empty($selectionNeedsReview)])>{{ $quoteStatus }}</span>
+        <x-info-tip>Opening this page does not contact an insurer. Cover starts when the policy is issued.</x-info-tip>
+    </h1>
+
+    <div class="quote-meta-row">
+        @include('quotations.partials.open-gi-copy')
+        <span>Version {{ $quotation->latestVersion?->version_number ?? '—' }} · Updated {{ uk_datetime($quotation->updated_at) }}</span>
+        <span class="is-blue">{{ $quotation->brand?->name ?? 'No brand' }} · {{ $quotation->product?->name ?? 'No product' }}</span>
+        @if ($showRiskCount)
+            <span class="is-amber">{{ $filled }}/{{ $total }} risk fields recorded</span>
+        @endif
+        @if ($allSportDesk && $sportLabel !== '')
+            <span class="is-pink">{{ $sportLabel }}@if ($clubLabel !== '') · {{ $clubLabel }}@endif</span>
+        @endif
+    </div>
+
+</div>
+
+        @else
+            <h1 class="sr-only">{{ $quotation->reference }} — {{ $summaryName }}</h1>
+        @endif
+        <div class="quote-summary-grid context-strip">
             <div class="quote-summary-group">
                 <span class="quote-summary-kicker">Customer</span>
                 <div class="quote-summary-person">
@@ -41,44 +141,68 @@
                 <span class="quote-summary-kicker">Product</span>
                 <p class="quote-summary-title">{{ $quotation->product?->name ?? 'Quotation' }}</p>
                 <p>{{ $quotation->brand?->name ?? 'Brand not recorded' }}</p>
+                @if ($sportLabel !== '')
+                    <p class="quote-specialist">{{ $sportLabel }}@if ($clubLabel !== '') · {{ $clubLabel }}@endif</p>
+                @endif
             </div>
             <div class="quote-summary-group">
                 <span class="quote-summary-kicker">Quotation</span>
-                <p class="quote-summary-title" id="quote-reference">{{ $quotation->reference }}</p>
-                <p>Version {{ $quotation->latestVersion?->version_number ?? '—' }} · Updated {{ uk_datetime($quotation->updated_at) }}</p>
+                <div class="quote-summary-title quote-code" id="quote-reference">{{ $quotation->reference }}@include('quotations.partials.open-gi-copy')</div>
+                <p>Version {{ $quotation->latestVersion?->version_number ?? '—' }} · Updated {{ uk_datetime($quotation->updated_at) }}
+                    @if ($showRiskCount)
+                        · {{ $filled }}/{{ $total }} risk fields
+                    @endif
+                </p>
             </div>
             <div class="quote-summary-group quote-summary-status">
-                <span class="quote-summary-kicker">Status</span>
-                <p class="status-pill">{{ $quotation->workflowLabel() }}</p>
+                <span class="quote-summary-kicker">Status <x-info-tip>Opening this page does not contact an insurer. Cover starts when the policy is issued.</x-info-tip></span>
+                <p @class(['status-pill', 'is-selected' => $quoteSelection && empty($selectionNeedsReview)])>{{ $quoteStatus }}</p>
                 <p>{{ $quotation->creator?->name ?? 'Unassigned' }}</p>
             </div>
-        </div>
-        <details class="quote-menu">
-            <summary>Actions</summary>
-            <div>
-                @if ($quotation->customer)
-                    <a href="{{ route('customers.show', $quotation->customer) }}">Customer record</a>
-                @endif
-                @if (! empty($guided))
-                    <a href="{{ route('quotations.show', ['quotation' => $quotation, 'section' => 'overview']) }}" data-quote-nav>Open the quotation workspace</a>
-                @elseif ($quotation->product?->code === 'private_car')
-                    <a href="{{ route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => 'customer']) }}" data-quote-nav>External Quote</a>
-                @endif
-                <a href="{{ route('quotations.show', ['quotation' => $quotation, 'section' => 'versions']) }}" data-quote-nav>Quote history</a>
-                <a href="{{ route('quotations.show', ['quotation' => $quotation, 'section' => 'activity']) }}" data-quote-nav>Activity</a>
-                @if (isset($productSections[$section]) && auth()->user()->hasPermission('quotes.create'))
-                    <button form="quote-section-form" type="submit" name="intent" value="version">Save as a new version</button>
-                @endif
-                @if ($quotation->product?->code === 'private_car')
-                    @php $customerJourney = public_car_journey($quotation->brand); @endphp
-                    @if (is_string($customerJourney))
-                        <a href="{{ $customerJourney }}" target="_blank" rel="noopener">Customer quotation</a>
+            <details class="quote-menu circle">
+                <summary>
+                    <img src="{{ asset('brand/aonad-icons/dots.svg') }}" alt="" class="action menu">
+                </summary>
+                <div>
+                    @if ($quotation->customer)
+                        <a href="{{ route('customers.show', $quotation->customer) }}">Customer record</a>
                     @endif
-                    @include('quotations.partials.ionad-code-button')
+                    @if (! empty($guided))
+                        <a href="{{ route('quotations.show', ['quotation' => $quotation, 'section' => 'overview']) }}" data-quote-nav>Open the quotation workspace</a>
+                    @elseif ($quotation->product?->code === 'private_car')
+                        <a href="{{ route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => 'customer']) }}" data-quote-nav>External Quote</a>
+                    @endif
+                    <a href="{{ route('quotations.show', ['quotation' => $quotation, 'section' => 'versions']) }}" data-quote-nav>Quote history</a>
+                    <a href="{{ route('quotations.show', ['quotation' => $quotation, 'section' => 'activity']) }}" data-quote-nav>Activity</a>
+                    @if (isset($productSections[$section]) && auth()->user()->hasPermission('quotes.create'))
+                        <button form="quote-section-form" type="submit" name="intent" value="version">Save as a new version</button>
+                    @endif
+                    @if ($quotation->product?->code === 'private_car')
+                        @php $customerJourney = public_car_journey($quotation->brand); @endphp
+                        @if (is_string($customerJourney))
+                            <a href="{{ $customerJourney }}" target="_blank" rel="noopener">Customer quotation</a>
+                        @endif
+                        @include('quotations.partials.ionad-code-button')
+                    @endif
+                </div>
+            </details>
+        </div>
+        @if (empty($guided) && $section === 'overview')
+            <div class="quote-command-actions">
+                @include('quotations.partials.ionad-code-button')
+                @include('quotations.partials.open-gi-action', ['label' => 'Send to Broker', 'class' => 'btn quote-btn-dark'])
+                @if ($quoteSelection)
+                    <a class="btn btn-primary" href="{{ route('quotations.purchase', $quotation) }}">Continue to purchase</a>
                 @endif
             </div>
-        </details>
+        @endif
     </header>
+    @if (empty($guided) && $section === 'overview')
+        @if (is_array($availability ?? null) && str_contains((string) ($availability['detail'] ?? ''), 'No quotation request is sent.'))
+            <p class="hint">{{ $availability['detail'] }}</p>
+        @endif
+    @endif
+    @include('quotations.partials.open-gi-send-dialog')
     @if (! empty($guided) && ! empty($guidedSteps))
         <nav class="journey-steps" aria-label="Quotation steps">
             <ol>
@@ -99,9 +223,8 @@
         </nav>
     @endif
     @if (empty($guided))
-        @if ($quotation->product?->code === 'private_car')
             <nav class="tabs quote-sections quote-sections-compact" aria-label="Quotation sections">
-                @foreach (['overview' => 'Overview', 'results' => 'Insurer results', 'activity' => 'Activity'] as $key => $label)
+                @foreach (['overview' => 'Overview', 'results' => 'Insurer results', 'documents' => 'Documents', 'activity' => 'Activity', 'notes' => 'Notes'] as $key => $label)
                     <a href="{{ route('quotations.show', ['quotation' => $quotation, 'section' => $key]) }}" data-quote-nav @class(['active' => $section === $key])>{{ $label }}</a>
                 @endforeach
                 <a href="{{ route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => 'customer']) }}">Edit quotation</a>
@@ -109,31 +232,21 @@
                     <summary>More</summary>
                     <div>
                         @foreach ($tabs as $key => $label)
-                            @if (! in_array($key, ['overview', 'results', 'activity'], true))
-                                <a href="{{ route('quotations.show', ['quotation' => $quotation, 'section' => $key]) }}" data-quote-nav>{{ $label }}</a>
+                            @if (! in_array($key, ['overview', 'results', 'activity', 'documents', 'notes'], true))
+                                <a href="{{ route('quotations.show', ['quotation' => $quotation, 'section' => $key]) }}" data-quote-nav>
+                                    <x-icon :name="['customer' => 'users', 'vehicle' => 'car', 'address' => 'building', 'drivers' => 'team', 'cover' => 'policy', 'market' => 'finance', 'specialist' => 'sliders', 'versions' => 'file'][$key] ?? 'quote'" />
+                                    {{ $label }}
+                                </a>
                             @endif
                         @endforeach
                     </div>
                 </details>
             </nav>
-        @else
-    <nav class="tabs quote-sections" aria-label="Quotation sections">
-        @foreach ($tabs as $key => $label)
-            <a href="{{ route('quotations.show', ['quotation' => $quotation, 'section' => $key]) }}" data-quote-nav @class(['active' => $section === $key, 'is-complete' => ! empty($sectionComplete[$key])])>
-                <span class="section-mark" @if (! empty($sectionComplete[$key])) aria-label="Complete" @else aria-hidden="true" @endif>
-                    @if (! empty($sectionComplete[$key]))
-                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.2 6.3 11.2 12.8 4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    @endif
-                </span>
-                <span>{{ $label }}</span>
-            </a>
-        @endforeach
-    </nav>
-        @endif
     @endif
 
     @if ($section === 'customer')
         <section class="quote-stage">
+            @include('quotations.partials.call-script', ['script' => 'customer', 'plain' => true])
             <article class="quote-panel customer-card">
                 <header class="customer-card-head">
                     <div>
@@ -231,7 +344,7 @@
                 @endif
             </form>
         @endif
-        <form id="quote-section-form" class="quote-stage" method="post" action="{{ route('quotations.agent.update', $quotation) }}" data-quote-save data-wait="Saving the quotation">
+        <form id="quote-section-form" class="quote-stage" method="post" action="{{ route('quotations.agent.update', $quotation) }}" data-quote-save data-product="{{ $quotation->product?->code }}" data-wait="Saving the quotation">
             @csrf
             @method('PUT')
             <input type="hidden" name="section" value="{{ $section }}">
@@ -261,7 +374,7 @@
                     ],
                     'driver' => [
                         ['Personal information', ['title', 'gender', 'date_of_birth', 'marital_status']],
-                        ['Occupation and employment', ['employment_status', 'occupation', 'employers_business', 'industry', 'employer_business_type', 'occupation_full_time', 'sporting_profession', 'homeowner']],
+                        ['Occupation and employment', ['employment_status', 'occupation', 'employers_business', 'industry', 'employer_business_type', 'occupation_full_time', 'sporting_profession', 'sporting_profession_other', 'team_club', 'homeowner']],
                         ['Driving licence', ['licence_type', 'licence_date', 'licence_held', 'licence_unit', 'licence_country', 'uk_resident_since_birth', 'uk_resident_since', 'licence_number', 'ncb_years', 'ncb_protected', 'ncb_country', 'ncb_type']],
                         ['Claims and convictions', ['convictions', 'conviction_details', 'conviction_date', 'claims', 'claim_details', 'claim_date', 'claim_value']],
                         ['Medical disclosures', ['medical_condition', 'medical_details']],
@@ -298,6 +411,15 @@
                 <div class="quote-main">
                     @foreach ($panels as $panel)
                         <section class="quote-panel" id="panel-{{ \Illuminate\Support\Str::slug($panel['title']) }}">
+                            @if (in_array($section, ['history', 'convictions'], true) && $loop->first)
+                                @include('quotations.partials.call-script', ['script' => 'history', 'label' => 'Script'])
+                            @endif
+                            @if ($section === 'driver' && $panel['title'] === 'Claims and convictions')
+                                @include('quotations.partials.call-script', ['script' => 'history', 'label' => 'Script'])
+                            @endif
+                            @if (collect($panel['fields'])->contains(fn (array $field): bool => str_starts_with((string) ($field['name'] ?? ''), 'ncb_')))
+                                @include('quotations.partials.call-script', ['script' => 'ncb', 'label' => 'No-claims bonus'])
+                            @endif
                             @if ($section === 'driver' && $panel['title'] === 'Personal information')
                                 <h2>Main driver — {{ $quotation->customer?->display_name ?: 'Proposer' }}</h2>
                                 <p class="hint">Driving and personal information for the person applying for this insurance.</p>
@@ -380,13 +502,29 @@
                 if (preg_match('/^[A-Z]{2}\d{2}[A-Z]{3}$/', $reviewRegistration) === 1) {
                     $reviewRegistration = substr($reviewRegistration, 0, 4).' '.substr($reviewRegistration, 4);
                 }
-                $reviewCards = [
-                    'customer' => ['Customer', $quotation->customer?->display_name ?? 'Not recorded', array_filter([$quotation->customer?->email, $quotation->customer?->phone, $quotation->customer?->reference]), 'M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 18a6 6 0 0 1 12 0'],
-                    'vehicle' => ['Vehicle', trim($reviewValue('vehicle', 'make').' '.($answers['vehicle']['model'] ?? '')) ?: 'Not recorded', array_filter([$reviewRegistration, $reviewValue('vehicle', 'fuel')]), 'M3 13l2-5h14l2 5M5 16h2M17 16h2'],
-                    'driver' => ['Drivers', $reviewValue('driver', 'occupation'), [$reviewValue('driver', 'date_of_birth'), $reviewValue('driver', 'licence_type')], 'M4 7h16v10H4zM8 11h4'],
-                    'address' => ['Address', $reviewValue('address', 'postcode'), array_filter([$answers['address']['address_line_1'] ?? null, $answers['address']['city'] ?? null]), 'M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z'],
-                    'cover' => ['Cover', $reviewValue('cover', 'cover_type'), [$reviewValue('cover', 'inception_date'), $reviewValue('cover', 'voluntary_excess')], 'M6 6h12v12H6zM9 12h6'],
-                ];
+                if ($quotation->product?->code === 'private_car') {
+                    $reviewCards = [
+                        'customer' => ['Customer', $quotation->customer?->display_name ?? 'Not recorded', array_filter([$quotation->customer?->email, $quotation->customer?->phone, $quotation->customer?->reference]), 'M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 18a6 6 0 0 1 12 0'],
+                        'vehicle' => ['Vehicle', trim($reviewValue('vehicle', 'make').' '.($answers['vehicle']['model'] ?? '')) ?: 'Not recorded', array_filter([$reviewRegistration, $reviewValue('vehicle', 'fuel')]), 'M3 13l2-5h14l2 5M5 16h2M17 16h2'],
+                        'driver' => ['Drivers', $reviewValue('driver', 'occupation'), [$reviewValue('driver', 'date_of_birth'), $reviewValue('driver', 'licence_type')], 'M4 7h16v10H4zM8 11h4'],
+                        'address' => ['Address', $reviewValue('address', 'postcode'), array_filter([$answers['address']['address_line_1'] ?? null, $answers['address']['city'] ?? null]), 'M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z'],
+                        'cover' => ['Cover', $reviewValue('cover', 'cover_type'), [$reviewValue('cover', 'inception_date'), $reviewValue('cover', 'voluntary_excess')], 'M6 6h12v12H6zM9 12h6'],
+                    ];
+                } else {
+                    $reviewCards = [
+                        'customer' => ['Customer', $quotation->customer?->display_name ?? 'Not recorded', array_filter([$quotation->customer?->email, $quotation->customer?->phone, $quotation->customer?->reference]), 'M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 18a6 6 0 0 1 12 0'],
+                    ];
+                    foreach ($productSections as $reviewKey => $reviewSection) {
+                        $reviewLines = [];
+                        foreach (array_slice($reviewSection['fields'] ?? [], 0, 3) as $reviewField) {
+                            if (($reviewField['type'] ?? '') === 'hidden') {
+                                continue;
+                            }
+                            $reviewLines[] = $reviewValue($reviewKey, (string) $reviewField['name']);
+                        }
+                        $reviewCards[$reviewKey] = [$reviewSection['label'], $reviewLines[0] ?? 'Not recorded', array_slice($reviewLines, 1), 'M6 6h12v12H6zM9 12h6'];
+                    }
+                }
             @endphp
             <div class="review-grid">
                 @foreach ($reviewCards as $key => [$title, $headline, $lines, $icon])
@@ -458,9 +596,16 @@
                 </details>
             @endif
             @php
-                $missingSections = array_filter(['customer' => 'Customer', 'vehicle' => 'Vehicle', 'driver' => 'Drivers', 'address' => 'Address', 'cover' => 'Cover'], fn ($label, $key) => empty($sectionComplete[$key]), ARRAY_FILTER_USE_BOTH);
+                $missingSource = $quotation->product?->code === 'private_car'
+                    ? ['customer' => 'Customer', 'vehicle' => 'Vehicle', 'driver' => 'Drivers', 'address' => 'Address', 'cover' => 'Cover']
+                    : array_filter($guidedSteps ?? [], fn ($label, $key) => ! in_array($key, ['review', 'results'], true), ARRAY_FILTER_USE_BOTH);
+                $missingSections = array_filter($missingSource, fn ($label, $key) => empty($sectionComplete[$key]), ARRAY_FILTER_USE_BOTH);
                 $ratingInDock = true;
             @endphp
+            <div class="review-scripts">
+                @include('quotations.partials.call-script', ['script' => 'consent', 'label' => 'Data consent'])
+                @include('quotations.partials.call-script', ['script' => 'credit', 'label' => 'Credit checks'])
+            </div>
             @if ($missingSections !== [])
                 <section class="quote-panel readiness-panel">
                     <h2>Still needed</h2>
@@ -481,12 +626,17 @@
                     <a class="btn" href="{{ route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => $stepPrev]) }}" data-quote-nav>Back</a>
                     @if ($quotation->product?->code === 'private_car')
                         @include('quotations.partials.rating-action')
+                    @elseif ($quotation->product?->code === 'taxi' && auth()->user()->hasPermission('quotes.create'))
+                        <form method="post" action="{{ route('quotations.agent.rate', $quotation) }}" data-wait="Requesting insurer quotations">
+                            @csrf
+                            <button class="btn btn-primary" type="submit">Get insurer quotes</button>
+                        </form>
                     @endif
                 </div>
             @endif
         </section>
     @elseif ($section === 'results')
-        <section class="quote-stage">
+        <section class="quote-stage" style="display:none;">
             @php
                 $diagnosticResults = false;
                 foreach ($results as $storedResult) {
@@ -497,6 +647,33 @@
             @endphp
             @if (is_array(session('rating_missing')) && session('rating_missing') !== [])
                 <div class="banner">No request was sent. These answers are still required: {{ implode(', ', session('rating_missing')) }}.</div>
+            @endif
+            @if ($errors->any())
+                <div class="banner">{{ $errors->first() }}</div>
+            @endif
+            @if ($quotation->product?->code === 'taxi' && is_array($readiness ?? null))
+                @php
+                    $readinessNote = trim((string) ($readiness['detail'] ?? ''));
+                    $unplacedAnswers = is_array($readiness['unplaced'] ?? null) ? $readiness['unplaced'] : [];
+
+                    if ($readinessNote === trim((string) ($readiness['headline'] ?? ''))) {
+                        $readinessNote = '';
+                    }
+                @endphp
+                <p class="results-status">
+                    {{ $readiness['headline'] }}
+                    @if ($readinessNote !== '' || $unplacedAnswers !== [])
+                        <x-info-tip>
+                            {{ $readinessNote }}
+                            @if ($unplacedAnswers !== [])
+                                These answers are stored on the quotation and are not in the confirmed NewBusinessQuote request: {{ implode(', ', $unplacedAnswers) }}.
+                            @endif
+                        </x-info-tip>
+                    @endif
+                </p>
+                @if (($readiness['missing'] ?? []) !== [])
+                    <div class="banner">These answers are still required: {{ implode(', ', $readiness['missing']) }}.</div>
+                @endif
             @endif
             @if (auth()->user()->hasPermission('quotes.create') && ($readiness['state'] ?? '') === 'ready_to_rate' && $quotation->product?->code === 'taxi' && in_array($quotation->status, [\App\Enums\QuoteStatus::Draft, \App\Enums\QuoteStatus::Referred], true))
                 <form method="post" action="{{ route('quotations.agent.rate', $quotation) }}" data-wait="Requesting insurer quotations">
@@ -520,8 +697,14 @@
                 </div>
                 <div class="results-actions">
                     @if (! empty($guided))
-                        <a class="btn" href="{{ route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => 'review']) }}" data-quote-nav>Re-run Quote</a>
-                        <a class="btn" href="{{ route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => 'vehicle']) }}" data-quote-nav>Edit Risk</a>
+                        <a class="btn results-action" href="{{ route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => 'review']) }}" data-quote-nav>
+                            <img src="{{ asset('brand/aonad-icons/history.svg') }}" alt="" width="16" height="16">
+                            Re-Run
+                        </a>
+                        <a class="btn results-action" href="{{ route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => 'vehicle']) }}" data-quote-nav>
+                            <img src="{{ asset('brand/aonad-icons/edit.svg') }}" alt="" width="16" height="16">
+                            Edit
+                        </a>
                     @endif
                 </div>
             </header>
@@ -543,7 +726,9 @@
 
                     return ! $placeholder;
                 };
-                $rankedResults = $results->sortBy(fn ($result) => $offeredQuote($result) ? (float) $result->total : 1000000)->values();
+                $customerPrices = app(\App\Services\Commercial\QuotedCustomerPrice::class);
+                $customerPrices->prepare($results);
+                $rankedResults = $results->sortBy(fn ($result) => $offeredQuote($result) ? $customerPrices->display($result)['amount'] : '999999999.99')->values();
                 $quotedResults = $rankedResults->filter($offeredQuote)->values();
                 $referredResults = $rankedResults->filter(fn ($result) => $result->outcome?->value === 'referred')->values();
                 $declinedResults = $rankedResults->filter(fn ($result) => $result->outcome?->value === 'declined')->values();
@@ -610,7 +795,7 @@
             @endif
             <div class="insurer-results" data-results-cards>
                 @forelse ($quotedResults as $result)
-                    @include('quotations.partials.insurer-result-card', ['recommended' => $quotedResults->count() > 1 && $result->id === $recommendedResultId, 'selectable' => empty($ratingAttemptHistorical)])
+                    @include('quotations.partials.insurer-results-card-overview', ['recommended' => $quotedResults->count() > 1 && $result->id === $recommendedResultId, 'selectable' => empty($ratingAttemptHistorical)])
                 @empty
                     @if ($rankedResults->isEmpty())
                         <section class="quote-panel results-empty">
@@ -651,11 +836,18 @@
                         <thead><tr><th>Insurer</th><th>Scheme</th><th>Status</th><th>Annual premium</th><th>Excess</th><th>Reference</th><th>Reason</th></tr></thead>
                         <tbody>
                         @foreach ($rankedResults as $result)
-                            <tr data-result-row data-status="{{ $result->outcome?->value }}" data-insurer="{{ $result->response_data['insurer_name'] ?? ($result->insurer?->name ?? '') }}" data-premium="{{ $result->outcome?->value === 'quoted' ? $result->total : '' }}" data-excess="{{ $result->excess }}">
+                            @php $rowPrice = $customerPrices->display($result); @endphp
+                            <tr data-result-row data-status="{{ $result->outcome?->value }}" data-insurer="{{ $result->response_data['insurer_name'] ?? ($result->insurer?->name ?? '') }}" data-premium="{{ $result->outcome?->value === 'quoted' ? $rowPrice['amount'] : '' }}" data-excess="{{ $result->excess }}">
                                 <td>{{ $result->response_data['insurer_name'] ?? ($result->insurer?->name ?? 'Not recorded') }}</td>
                                 <td>{{ $result->response_data['scheme'] ?? 'Not supplied' }}</td>
                                 <td>{{ $result->outcome?->label() ?? 'Not recorded' }}</td>
-                                <td>{{ $result->outcome?->value === 'quoted' ? money($result->total) : 'Not returned' }}</td>
+                                <td>
+                                    {{ $result->outcome?->value === 'quoted' ? money($rowPrice['amount']) : 'Not returned' }}
+                                    @if ($result->outcome?->value === 'quoted' && $rowPrice['applied'])
+                                        <small class="price-original">Insurer price {{ money($rowPrice['original']) }}</small>
+                                        <small class="price-adjustment">{{ $rowPrice['label'] }}</small>
+                                    @endif
+                                </td>
                                 <td>{{ $result->excess !== null ? money($result->excess) : '—' }}</td>
                                 <td>{{ $result->external_reference ?: 'Not supplied' }}</td>
                                 <td>{{ $result->reason_text ?: '—' }}</td>
@@ -706,6 +898,17 @@
                         <div><dt>Use</dt><dd>{{ $useSummary }}</dd></div>
                         <div><dt>Cover start</dt><dd>{{ filled($answers['cover']['inception_date'] ?? null) ? $answers['cover']['inception_date'] : 'Not recorded' }}</dd></div>
                         <div><dt>Main driver</dt><dd>{{ $quotation->customer?->display_name ?? 'Not recorded' }}</dd></div>
+                        @if ($quotation->brand?->code === 'HBR')
+                            @php
+                                $summarySport = trim((string) ($answers['driver']['sporting_profession'] ?? ''));
+                                if (strtolower($summarySport) === 'other') {
+                                    $summarySport = trim((string) ($answers['driver']['sporting_profession_other'] ?? ''));
+                                    $summarySport = $summarySport !== '' ? $summarySport : 'Other';
+                                }
+                            @endphp
+                            <div><dt>Sporting profession</dt><dd>{{ $summarySport !== '' ? $summarySport : 'Not recorded' }}</dd></div>
+                            <div><dt>Team / club</dt><dd>{{ filled($answers['driver']['team_club'] ?? null) ? $answers['driver']['team_club'] : 'Not recorded' }}</dd></div>
+                        @endif
                         @if (filled($answers['driver']['ncb_years'] ?? null))
                             <div><dt>No claims</dt><dd>{{ $answers['driver']['ncb_years'] }} years</dd></div>
                         @endif
@@ -724,6 +927,22 @@
                     <h2>Next action</h2>
                     @if (! empty($quoteSelection))
                         <p>{{ $quoteSelection->insurer_name }} is selected at {{ money((string) $quoteSelection->annual_premium) }}.</p>
+                        @php
+                            $selectedOption = $quoteSelection->option;
+                            $selectedLive = $selectedOption ? $customerPrices->display($selectedOption) : null;
+                            $priceLocked = $customerPrices->isAccepted($quotation);
+                        @endphp
+                        @if (is_array($selectedLive) && $selectedLive['amount'] !== (string) $quoteSelection->annual_premium)
+                            <p class="hint">The selected customer price is still {{ money((string) $quoteSelection->annual_premium) }}. The current calculation is {{ money($selectedLive['amount']) }}.</p>
+                            @if (! $priceLocked && auth()->user()?->hasPermission('quotes.create'))
+                                <form method="post" action="{{ route('quotations.recalculate-price', $quotation) }}">
+                                    @csrf
+                                    <button class="btn" type="submit">Recalculate price</button>
+                                </form>
+                            @elseif ($priceLocked)
+                                <p class="hint">This accepted price stays as recorded.</p>
+                            @endif
+                        @endif
                     @else
                         <p>No insurer is selected. You can still prepare a broker handoff from the bar below.</p>
                     @endif
@@ -731,7 +950,7 @@
                 </section>
                 @if (auth()->user()?->hasPermission('integrations.uat-rate'))
                     <details class="quote-panel">
-                        <summary>Audit &amp; Diagnostics</summary>
+                        <summary>Rating record</summary>
                         @php $ratingCompact = true; $ratingInDock = true; @endphp
                         @include('quotations.partials.private-car-rating-gate')
                         @include('quotations.partials.open-gi-quote-diagnostics')
@@ -809,68 +1028,30 @@
             @include('quotations.partials.private-car-comparison')
         @endif
     @elseif ($section === 'activity')
-        <section class="card card-pad">
-            <h2>Activity</h2>
-            @forelse ($activities as $activity)
-                <p>{{ uk_datetime($activity->occurred_at) }} · {{ $activity->description }}</p>
-            @empty
-                <p>No activity is recorded on this quotation yet.</p>
-            @endforelse
-            @if ($activities instanceof \Illuminate\Contracts\Pagination\Paginator)
-                {{ $activities->links() }}
-            @endif
-        </section>
+        @include('quotations.partials.activity-timeline')
+        @include('quotations.partials.insurer-email-history')
+    @elseif ($section === 'notes')
+        @include('partials.notes-desk', [
+            'notes' => $quotationNotes,
+            'authors' => $noteAuthors,
+            'action' => route('quotations.notes.store', $quotation),
+            'placeholder' => 'Write a note for '.$quotation->reference.'...',
+            'canWrite' => auth()->user()->hasPermission('quotes.create') || auth()->user()->hasPermission('customers.update') || auth()->user()->hasPermission('renewals.manage') || auth()->user()->hasPermission('tasks.manage'),
+            'followUp' => true,
+        ])
+    @elseif ($section === 'documents')
+        @include('quotations.partials.quotation-documents')
     @else
-        @if ($quotation->product?->code === 'private_car')
-            @include('quotations.partials.quotation-profile')
-            <p class="hint">{{ $filled }} of {{ $total }} required details.</p>
-            <details class="quote-accordion">
-                <summary>More workflows <small>Specialist underwriting, CTM and administration</small></summary>
-                <div class="more-workflows">
-                    @if (! empty($market))
-                        @include('quotations.partials.private-car-market')
-                    @endif
-                    @if ($readiness)
-                        <p><strong>{{ $readiness['headline'] }}</strong></p>
-                        <p>{{ $readiness['detail'] }}</p>
-                    @endif
-                    @include('quotations.partials.quotation-facts')
-                </div>
-            </details>
-        @else
-        <section class="card card-pad">
-            <h2>Quotation details</h2>
-            @if ($capture === 'not_available')
-                <p>This product does not yet have an internal question set. No questions have been invented, and no rating request is sent.</p>
-            @elseif ($capture === 'verified_names_only')
-                <p>Home shows the shared property questions. Rating is unavailable.</p>
-            @else
-                <p>Save each section as you take the details. You can leave the quotation and come back to the same draft.</p>
-            @endif
-            @if ($readiness)
-                <p><strong>{{ $readiness['headline'] }}</strong></p>
-                <p>{{ $readiness['detail'] }}</p>
-                @if ($readiness['missing'] !== [])
-                    <div class="banner">These answers are still required: {{ implode(', ', $readiness['missing']) }}.</div>
-                @endif
-                @if (($readiness['unplaced'] ?? []) !== [])
-                    <p>These answers are stored on the quotation and are not in the confirmed NewBusinessQuote request: {{ implode(', ', $readiness['unplaced']) }}.</p>
-                @endif
-            @elseif ($availability)
-                <p>{{ $availability['detail'] }}</p>
-            @endif
-            @if ($quotation->product?->code === 'private_car')
-                @include('quotations.partials.quotation-facts')
-            @endif
-            <p>{{ $filled }} of {{ $total }} required details.</p>
-            @if (($workflow ?? '') === 'online' && $quotation->source === 'quote_buy' && $quotation->product?->code === 'private_car' && auth()->user()->hasPermission('quotes.create') && in_array($quotation->status->value, ['draft', 'referred', 'expired'], true))
-                <form method="post" action="{{ route('quotations.continuation', $quotation) }}" data-wait="Generating the continuation link">
-                    @csrf
-                    <button class="btn" type="submit">Issue a customer continuation link</button>
-                </form>
-            @endif
-        </section>
+        @include('quotations.partials.ask-eolas-analysis')
+        @include('quotations.partials.quotation-profile')
+        @if (($workflow ?? '') === 'online' && $quotation->source === 'quote_buy' && $quotation->product?->code === 'private_car' && auth()->user()->hasPermission('quotes.create') && in_array($quotation->status->value, ['draft', 'referred', 'expired'], true))
+            <form method="post" action="{{ route('quotations.continuation', $quotation) }}" data-wait="Generating the continuation link">
+                @csrf
+                <button class="btn" type="submit">Issue a customer continuation link</button>
+            </form>
         @endif
     @endif
     </div>
+    @include('quotations.partials.dpa-check')
+    @include('quotations.partials.premium-delivery')
 @endsection

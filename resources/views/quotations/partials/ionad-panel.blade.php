@@ -26,7 +26,7 @@
             @endif
         @endif
     </div>
-    <p class="ionad-help">Open Ionad Car Autofill, choose Connect to Eòlas, then reopen the extension. It connects through this signed-in session. Retrieve this reference and fill each page after reviewing every mapped and manual field. You check the answers and submit the Ionad quotation yourself.</p>
+    <p class="ionad-help">Open Ionad, choose ERS, and open https://etrade.ers.com/. Retrieve this code and fill the current ERS page. Aggregator prices are not included. The Eòlas historical rate stays on this quotation. You check the answers and submit the ERS quotation yourself.</p>
     @if (session('ionad_grant'))
         <p class="ionad-help">The extension can finish connecting. You do not need to copy a token.</p>
     @endif

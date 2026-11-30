@@ -11,10 +11,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
-    'brand_id', 'underwriter_submission_id', 'sequence', 'status', 'insurer_name', 'underwriter_name',
-    'premium', 'premium_before_ipt', 'ipt', 'insurer_fee', 'broker_fee', 'compulsory_excess', 'voluntary_excess', 'total_excess',
-    'cover_type', 'conditions', 'exclusions', 'valid_until', 'underwriter_reference',
-    'notes', 'recorded_by',
+    'brand_id', 'underwriter_submission_id', 'mailbox_message_id', 'option_key', 'verification', 'sequence', 'status',
+    'insurer_name', 'underwriter_name', 'premium', 'premium_before_ipt', 'ipt', 'ipt_included', 'insurer_fee', 'broker_fee',
+    'compulsory_excess', 'voluntary_excess', 'total_excess', 'cover_type', 'conditions', 'exclusions', 'valid_until',
+    'underwriter_reference', 'notes', 'recorded_by',
 ])]
 class UnderwriterResponse extends Model
 {
@@ -24,6 +24,8 @@ class UnderwriterResponse extends Model
     {
         return [
             'status' => UnderwriterSubmissionStatus::class,
+            'option_key' => 'integer',
+            'ipt_included' => 'boolean',
             'premium' => 'decimal:2',
             'premium_before_ipt' => 'decimal:2',
             'ipt' => 'decimal:2',
@@ -41,10 +43,19 @@ class UnderwriterResponse extends Model
         return $this->belongsTo(UnderwriterSubmission::class, 'underwriter_submission_id');
     }
 
+    public function mailboxMessage(): BelongsTo
+    {
+        return $this->belongsTo(MailboxMessage::class, 'mailbox_message_id');
+    }
+
     public function insurerTotal(): ?string
     {
         if ($this->premium === null) {
             return null;
+        }
+
+        if ($this->ipt_included) {
+            return Money::sum($this->premium, $this->insurer_fee);
         }
 
         return Money::sum($this->premium, $this->ipt, $this->insurer_fee);

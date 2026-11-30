@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AiMessage;
 use App\Models\AiProposedAction;
 use App\Models\Brand;
 use App\Models\BrandSetting;
@@ -203,7 +204,12 @@ class AiAndIntegrationTest extends TestCase
 
         $this->actingAs($agent)
             ->post(route('ai.store'), ['prompt' => 'Which products have the highest conversion?'])
-            ->assertForbidden();
+            ->assertRedirect(route('ai.index'));
+
+        $reply = AiMessage::query()->where('role', 'assistant')->latest()->value('content');
+        $this->assertIsString($reply);
+        $this->assertStringNotContainsString('Quote to sale:', $reply);
+        $this->assertStringNotContainsString('Agreements awaiting approval', $reply);
 
         Http::assertNothingSent();
 
@@ -215,6 +221,22 @@ class AiAndIntegrationTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_clearing_the_ask_thread_removes_that_users_questions(): void
+    {
+        $alex = User::query()->where('email', 'alex.morgan@eolas.test')->firstOrFail();
+
+        $this->actingAs($alex)->post(route('ai.store'), [
+            'prompt' => 'Which quotations are outstanding this afternoon please?',
+        ])->assertRedirect(route('ai.index'));
+
+        $this->actingAs($alex)->post(route('ai.clear'))->assertRedirect(route('ai.index'));
+
+        $this->actingAs($alex)->get(route('ai.index'))
+            ->assertOk()
+            ->assertDontSee('Which quotations are outstanding this afternoon please?')
+            ->assertSee('Quotes & Sales');
+    }
+
     public function test_integration_status_is_a_mock_and_makes_no_live_call(): void
     {
         $alex = User::query()->where('email', 'alex.morgan@eolas.test')->firstOrFail();
@@ -223,7 +245,7 @@ class AiAndIntegrationTest extends TestCase
             ->get(route('integrations.show', 'nvt'))
             ->assertOk()
             ->assertSee('Live call made: no')
-            ->assertSee('Connected: no')
+            ->assertSeeInOrder(['<dt>Connected</dt>', '<dd>no</dd>'], false)
             ->assertSee('No external request has been sent');
 
         $audit = IntegrationAuditEvent::query()->firstOrFail();

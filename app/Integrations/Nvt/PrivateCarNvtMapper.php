@@ -275,7 +275,7 @@ class PrivateCarNvtMapper
     {
         $unplaced = [];
 
-        foreach (['fuel', 'transmission', 'body', 'engine_size', 'make', 'model', 'industry', 'doors', 'colour', 'vehicle_class', 'sporting_profession'] as $field) {
+        foreach (['fuel', 'transmission', 'body', 'engine_size', 'make', 'model', 'industry', 'doors', 'colour', 'vehicle_class', 'sporting_profession', 'sporting_profession_other', 'team_club'] as $field) {
             if ($this->text($answers[$field] ?? null) !== '') {
                 $unplaced[] = $field;
             }

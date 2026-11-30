@@ -2,7 +2,7 @@
 @section('content')
     <header class="page-header">
         <div>
-            <h1>Sales coach feedback</h1>
+            <h1>Sales coach feedback <x-info-tip>Feedback records the product, objection category, model and time. It does not change the model.</x-info-tip></h1>
             <p>Feedback for {{ $brand?->name ?? 'this broker' }} only. It records the product, objection category, model and time. It does not store the customer, the objection, or the draft, and it does not change the model.</p>
         </div>
     </header>

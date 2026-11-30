@@ -1,38 +1,105 @@
 @extends('layouts.app')
 @section('content')
+    <div class="intel-desk">
     <header class="page-header">
         <div>
-            <h1>Eòlas Intelligence</h1>
-            <p>{{ $transmission }}</p>
+            <h1>Eòlas Intelligence <x-info-tip>Figures counted from the work stored for this brand.</x-info-tip></h1>
+            <p>Stored broker activity counts, conversion definitions, and model governance.</p>
+        </div>
+        <div class="intel-status">
+            @if ($modelConfigured)
+                <span class="chip"><span class="dot dot-green"></span>Model configured</span>
+            @else
+                <span class="chip"><span class="dot dot-slate"></span>Model not configured</span>
+            @endif
+            @if ($liveCoachingApproved)
+                <span class="chip"><span class="dot dot-green"></span>Live coaching approved</span>
+            @elseif ($modelConfigured)
+                <span class="chip"><span class="dot dot-amber"></span>Live coaching awaiting approval</span>
+            @endif
         </div>
     </header>
-    <nav class="tabs" aria-label="Eòlas Intelligence">
+    <section class="intel-banner" aria-label="Model and privacy governance">
+        <p>{{ $transmission }}</p>
+        <div class="intel-pills">
+            <span class="chip">Customer names excluded</span>
+            <span class="chip">Contact details excluded</span>
+            <span class="chip">Addresses excluded</span>
+            <span class="chip">Correspondence excluded</span>
+        </div>
+    </section>
+    <nav class="intel-tabs" aria-label="Eòlas Intelligence">
         @foreach ($sections as $key => $label)
             <a href="{{ route('intelligence.index', ['section' => $key]) }}" @class(['active' => $section === $key])>{{ $label }}</a>
         @endforeach
     </nav>
 
     @if ($section === 'overview')
-        <section class="stat-grid">
-            <article class="card card-pad"><h2>{{ $book['quotations'] }}</h2><p>Quotations, excluding demonstration records</p></article>
-            <article class="card card-pad"><h2>{{ $book['demonstration_quotations'] }}</h2><p>Demonstration quotations held aside</p></article>
-            <article class="card card-pad"><h2>{{ $book['policies'] }}</h2><p>Stored policies</p></article>
-            <article class="card card-pad"><h2>{{ $underwriters['compared'] }}</h2><p>Verified historical replies</p></article>
-            <article class="card card-pad"><h2>{{ count($plan) }}</h2><p>Items on today's plan</p></article>
+        <section class="intel-kpis" aria-label="Stored broker counts">
+            <article class="card">
+                <p>Quotations in the live book <span class="dot dot-blue"></span></p>
+                <strong>{{ $book['quotations'] }}</strong>
+                <span>Active stored quotations</span>
+            </article>
+            <article class="card">
+                <p>Quotations held aside <span class="dot dot-slate"></span></p>
+                <strong>{{ $book['demonstration_quotations'] }}</strong>
+                <span>Excluded from the active book <x-info-tip>These quotations are kept separate from the live book.</x-info-tip></span>
+            </article>
+            <article class="card">
+                <p>Stored policies <span class="dot dot-green"></span></p>
+                <strong>{{ $book['policies'] }}</strong>
+                <span>Policies recorded in Eòlas</span>
+            </article>
+            <article class="card">
+                <p>Verified historical replies <span class="dot dot-slate"></span></p>
+                <strong>{{ $underwriters['compared'] }}</strong>
+                <span>Benchmark comparisons</span>
+            </article>
+            <article class="card">
+                <p>Items on today's plan <span class="dot dot-amber"></span></p>
+                <strong>{{ count($plan) }}</strong>
+                <span>Stored follow-ups</span>
+            </article>
         </section>
-        <section class="card card-pad">
-            <h2>What these figures are</h2>
-            <p>Every number is a count of stored records for the selected broker. A model has {{ $modelConfigured ? 'been configured' : 'not been configured' }}. No renewal probability, conversion uplift, or insurer recommendation is invented when the sample is too small.</p>
-            <p>Quote to sale uses converted quotations divided by quotations that reached quoted, accepted, referred, declined, expired, or converted. Drafts are left out. {{ $book['quote_to_sale_numerator'] }} of {{ $book['quote_to_sale_denominator'] }}.</p>
-            @if ($book['quote_to_sale'] === null)
-                <p>Fewer than five completed quotations are stored, so no percentage is shown.</p>
-            @else
-                <p>Quote to sale is {{ $book['quote_to_sale'] }}%. This is a description of stored outcomes, not a prediction.</p>
-            @endif
-            @if (auth()->user()->hasPermission('manager.command_center.view'))
-                <p><a href="{{ route('intelligence.coach-feedback') }}">Review sales coach feedback</a></p>
-            @endif
-        </section>
+        <div class="intel-detail">
+            <section class="card" aria-label="Methodology and definitions">
+                <div class="intel-card-head">
+                    <h2>What these figures are</h2>
+                    <span class="chip">Audit and methodology</span>
+                </div>
+                <p>Every number is a count of stored records for the selected broker. A model has {{ $modelConfigured ? 'been configured' : 'not been configured' }}. No renewal probability, conversion uplift, or insurer recommendation is invented when the sample is too small.</p>
+                <div class="intel-formula">
+                    <p class="intel-kicker">Quote-to-sale calculation</p>
+                    <p>Quote to sale uses converted quotations divided by quotations that reached quoted, accepted, referred, declined, expired, or converted.</p>
+                    <p>Drafts are left out. {{ $book['quote_to_sale_numerator'] }} of {{ $book['quote_to_sale_denominator'] }} completed quotations.</p>
+                </div>
+            </section>
+            <section class="card" aria-label="Quote to sale">
+                <div class="intel-card-head">
+                    <h2>Quote to sale</h2>
+                    <span class="chip">Stored outcome</span>
+                </div>
+                <div class="intel-ratio">
+                    <div>
+                        @if ($book['quote_to_sale'] === null)
+                            <strong>Withheld</strong>
+                            <p>Fewer than five completed quotations are stored, so no percentage is shown.</p>
+                        @else
+                            <strong>{{ $book['quote_to_sale'] }}%</strong>
+                            <p>{{ $book['quote_to_sale_numerator'] }} of {{ $book['quote_to_sale_denominator'] }} non-draft quotations converted.</p>
+                        @endif
+                    </div>
+                    <span class="chip">Not a prediction</span>
+                </div>
+                <p>This is a description of stored outcomes, not a prediction.</p>
+                @if (auth()->user()->hasPermission('manager.command_center.view'))
+                    <a class="btn btn-primary intel-coach" href="{{ route('intelligence.coach-feedback') }}">Review sales coach feedback</a>
+                @else
+                    <a class="btn btn-primary intel-coach" href="{{ route('intelligence.index', ['section' => 'coach']) }}">Open AI Sales Coach</a>
+                @endif
+            </section>
+        </div>
     @endif
 
     @if ($section === 'plan')
@@ -60,7 +127,7 @@
     @if ($section === 'development')
         <section class="card card-pad">
             <h2>Business development</h2>
-            <p>{{ $book['quotations'] }} quotations are stored after demonstration records are removed. {{ $book['policies'] }} policies are stored. A segment recommendation is not shown, because a difference between groups is not treated as a cause and the verified book is not large enough to support one.</p>
+            <p>{{ $book['quotations'] }} quotations are in the live book. {{ $book['policies'] }} policies are stored. A segment recommendation is not shown, because a difference between groups is not treated as a cause and the verified book is not large enough to support one.</p>
             <p>Postcode, channel, and vehicle comparisons will use these same counts once enough completed sales exist. No illustrative market is presented as this broker's result.</p>
         </section>
     @endif
@@ -81,7 +148,7 @@
         <section class="card card-pad">
             <h2>Verified underwriter replies</h2>
             <p>The figures below are calculated in Eòlas. A written explanation is not requested from the model, because that category is not approved. Historical prices are not current quotations.</p>
-            <p>{{ $underwriters['excluded_samples'] }} sample or demonstration replies are excluded. {{ $underwriters['compared'] }} replies match the filters. A suggestion needs at least {{ config('eolas_ai.minimum_comparable_quotes') }} returned quotations for that insurer. Historical premiums are not current quotations.</p>
+            <p>{{ $underwriters['excluded_samples'] }} sample replies are held aside. {{ $underwriters['compared'] }} replies match the filters. A suggestion needs at least {{ config('eolas_ai.minimum_comparable_quotes') }} returned quotations for that insurer. Historical premiums are not current quotations.</p>
             <form method="get" action="{{ route('intelligence.index') }}">
                 <input type="hidden" name="section" value="underwriters">
                 <div class="form-grid">
@@ -147,10 +214,10 @@
         </section>
         <section class="card card-pad">
             <h2>Provider quotation responses</h2>
-            <p>{{ $providerResponses['responses'] }} UAT or production insurer responses are recorded for this broker. Fixtures, mocks and manual quotations are not included in commercial performance.</p>
-            <p>Genuine UAT responses: {{ $providerResponses['genuine_uat'] }}. Genuine production responses: {{ $providerResponses['genuine_production'] }}. Referrals: {{ $providerResponses['referrals'] }}. Declines: {{ $providerResponses['declines'] }}. Technical errors: {{ $providerResponses['technical_errors'] }}.</p>
+            <p>{{ $providerResponses['responses'] }} insurer responses are recorded for this broker. <x-info-tip>Manual quotations are not included in commercial performance.</x-info-tip></p>
+            <p>Insurer responses: {{ $providerResponses['genuine_uat'] + $providerResponses['genuine_production'] }}. Referrals: {{ $providerResponses['referrals'] }}. Declines: {{ $providerResponses['declines'] }}. Technical errors: {{ $providerResponses['technical_errors'] }}.</p>
             <p>Re-quoted risks with a genuine result: {{ $providerResponses['requotes'] }}. Accepted quotations: {{ $providerResponses['accepted_quotations'] }}. Issued policies: {{ $providerResponses['issued_policies'] }}. An insurer quotation is not a completed sale.</p>
-            <p>Demonstration and test results excluded: {{ $providerResponses['excluded_results'] }}.</p>
+            <p>Results held aside: {{ $providerResponses['excluded_results'] }}.</p>
             @forelse ($providerResponses['by_outcome'] as $outcome => $total)
                 <p>{{ $outcome }}: {{ $total }}.</p>
             @empty
@@ -182,4 +249,5 @@
             @endif
         </section>
     @endif
+    </div>
 @endsection

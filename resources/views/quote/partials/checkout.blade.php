@@ -5,10 +5,10 @@
     $payment = $quotation?->latestVersion?->proposal_data['simulated_payment'] ?? null;
 @endphp
 <section class="compare-sheet">
-    <h1>Simulated Worldpay</h1>
-    <p>This records a practice payment for {{ $selection['insurer'] ?? 'the selected quotation' }}. It does not contact Worldpay, it does not send the quotation to Open GI, and it does not issue cover.</p>
+    <h1>Payment <x-info-tip>This records the payment choice. Cover is not issued on this screen.</x-info-tip></h1>
+    <p>Payment for {{ $selection['insurer'] ?? 'the selected quotation' }}.</p>
     @if (is_array($payment))
-        <div class="banner" role="status">Simulated {{ $payment['frequency'] === 'monthly' ? 'monthly' : 'annual' }} payment recorded for {{ money($payment['payable'] ?? null) }}. Card ending {{ $payment['card_last4'] ?? '----' }}.</div>
+        <div class="banner" role="status">{{ $payment['frequency'] === 'monthly' ? 'Monthly' : 'Annual' }} payment recorded for {{ money($payment['payable'] ?? null) }}. Card ending {{ $payment['card_last4'] ?? '----' }}.</div>
     @endif
     <article class="compare-row">
         <div>
@@ -34,7 +34,7 @@
             <blockquote data-dd-script @if (old('frequency') !== 'monthly') hidden @endif>{{ $terms->directDebitScript }}</blockquote>
         @endif
         <div class="field">
-            <label for="cardholder">Name on the simulated card</label>
+            <label for="cardholder">Name on the card</label>
             <input id="cardholder" name="cardholder" value="{{ old('cardholder') }}" autocomplete="off">
         </div>
         <div class="field">
@@ -42,11 +42,11 @@
             <input id="card_last4" name="card_last4" inputmode="numeric" maxlength="4" value="{{ old('card_last4') }}" autocomplete="off">
             <p class="hint">Do not enter a full card number. This is not sent to a payment provider.</p>
         </div>
-        <label><input type="checkbox" name="understood" value="1" @checked(old('understood'))> I understand this is a simulated payment and cover has not started.</label>
+        <label><input type="checkbox" name="understood" value="1" @checked(old('understood'))> I understand cover has not started.</label>
         @error('understood')<p class="field-error">{{ $message }}</p>@enderror
         <div class="form-actions">
             <button class="btn btn-secondary" type="submit" name="direction" value="previous">Back</button>
-            <button class="btn btn-primary" type="submit" name="direction" value="pay">Record simulated payment</button>
+            <button class="btn btn-primary" type="submit" name="direction" value="pay">Record payment</button>
         </div>
     </form>
 </section>

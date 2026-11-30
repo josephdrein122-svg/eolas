@@ -5,7 +5,7 @@
             <p>This is a prepared fictional quotation. Use it to try the coaching packet before opening a customer quotation.</p>
         @endif
         @if (app(\App\Services\Ai\AiTransmissionPolicy::class)->mayDraftSyntheticCoaching())
-            <p>Type the objection as the customer said it. Eòlas classifies it locally. The customer's words are not sent. A prepared fictional quotation can use the practice category. A customer quotation shows the packet and is not sent until real quotation coaching is approved for this broker. The draft is not an insurer quotation. Start Call Assistance is not available, and a browser microphone cannot hear the other person on a telephone call.</p>
+            <p>Type the objection as the customer said it. <x-info-tip>The reply is for the adviser. It is not an insurer quotation and it does not change the price.</x-info-tip></p>
         @else
             <p>Type the customer's objection. The reply uses the record on this page. A model has not written this reply. Live call transcription is off, and nothing is recorded from a microphone or a phone line.</p>
         @endif

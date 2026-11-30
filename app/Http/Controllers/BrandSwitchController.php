@@ -18,6 +18,6 @@ class BrandSwitchController extends Controller
         $request->session()->put('brand_id', $data['brand_id']);
         $request->user()->forceFill(['current_brand_id' => $data['brand_id']])->save();
 
-        return back()->with('status', 'Brand changed.');
+        return redirect()->route('dashboard')->with('status', 'Brand changed.');
     }
 }

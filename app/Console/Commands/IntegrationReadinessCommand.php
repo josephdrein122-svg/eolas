@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Integrations\IntegrationReadiness;
+use App\Integrations\OpenGi\OpenGiInterchangeService;
 use Illuminate\Console\Command;
 
 class IntegrationReadinessCommand extends Command
@@ -11,7 +12,7 @@ class IntegrationReadinessCommand extends Command
 
     protected $description = 'Show whether lookup and BROOMS services are ready for an approved test, without calling them';
 
-    public function handle(IntegrationReadiness $readiness): int
+    public function handle(IntegrationReadiness $readiness, OpenGiInterchangeService $interchange): int
     {
         $report = $readiness->report();
 
@@ -23,6 +24,12 @@ class IntegrationReadinessCommand extends Command
             $this->line('  '.$item['blocked_reason']);
         }
 
+        $transfer = $interchange->readiness();
+        $this->line('open_gi_interchange');
+        $this->line('  ready for authorised test: '.($transfer['ready'] ? 'yes' : 'no'));
+        foreach ($transfer['blockers'] as $blocker) {
+            $this->line('  '.$blocker);
+        }
         $this->line('live call made: no');
 
         return self::SUCCESS;

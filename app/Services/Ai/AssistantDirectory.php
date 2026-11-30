@@ -6,6 +6,7 @@ use App\Models\AssistantKnowledge;
 use App\Models\Brand;
 use App\Models\BrandAssistant;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Context;
 
 /**
@@ -32,6 +33,18 @@ class AssistantDirectory
      */
     public function forBrand(Brand $brand): array
     {
+        return Cache::remember(
+            'assistants.v2.'.$brand->id,
+            now()->addSeconds(60),
+            fn (): array => $this->storedAssistants($brand),
+        );
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function storedAssistants(Brand $brand): array
+    {
         $stored = BrandAssistant::query()->where('brand_id', $brand->id)->get()->keyBy('key');
         $assistants = [];
 
@@ -54,6 +67,11 @@ class AssistantDirectory
         }
 
         return $assistants;
+    }
+
+    public function forget(Brand $brand): void
+    {
+        Cache::forget('assistants.v2.'.$brand->id);
     }
 
     /**

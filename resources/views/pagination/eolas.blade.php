@@ -1,5 +1,5 @@
 <nav class="pager" aria-label="Pagination">
-    <p>{{ $paginator->total() }} records · page {{ $paginator->currentPage() }} of {{ $paginator->lastPage() }}</p>
+    <p>{{ $paginator->total() }} {{ \Illuminate\Support\Str::plural('record', $paginator->total()) }} · page {{ $paginator->currentPage() }} of {{ $paginator->lastPage() }}</p>
     <form method="get">
         @foreach (request()->except(['per_page', 'page']) as $name => $value)
             @if (is_string($value))
@@ -21,8 +21,15 @@
             @else
                 <a class="btn" href="{{ $paginator->previousPageUrl() }}">Previous</a>
             @endif
+            @foreach ($paginator->getUrlRange(max(1, $paginator->currentPage() - 2), min($paginator->lastPage(), $paginator->currentPage() + 2)) as $page => $url)
+                @if ($page === $paginator->currentPage())
+                    <span class="btn is-current" aria-current="page">{{ $page }}</span>
+                @else
+                    <a class="btn" href="{{ $url }}">{{ $page }}</a>
+                @endif
+            @endforeach
             @if ($paginator->hasMorePages())
-                <a class="btn btn-primary" href="{{ $paginator->nextPageUrl() }}">Next</a>
+                <a class="btn btn-navy" href="{{ $paginator->nextPageUrl() }}">Next</a>
             @else
                 <span class="btn" aria-disabled="true">Next</span>
             @endif

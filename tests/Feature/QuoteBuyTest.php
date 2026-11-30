@@ -34,11 +34,13 @@ class QuoteBuyTest extends TestCase
     {
         $this->get(route('quote.home'))
             ->assertOk()
-            ->assertSee('GAP Insurance')
-            ->assertSee('Wedding Insurance')
+            ->assertSee('Private Car Insurance')
+            ->assertSee('Start car quote')
             ->assertSee('Taxi Insurance')
-            ->assertSee('Not available yet')
-            ->assertSee('Online rating is not connected')
+            ->assertSee('Start taxi quote')
+            ->assertDontSee('GAP Insurance')
+            ->assertDontSee('Wedding Insurance')
+            ->assertDontSee('Not available yet')
             ->assertDontSee('Users & Teams');
 
         $this->get(route('quote.product', 'gap'))->assertRedirect('https://onlinequote.rivierainsurance.co.uk/gap/gap-insurance.php');
@@ -68,7 +70,8 @@ class QuoteBuyTest extends TestCase
             ->assertOk()
             ->assertSee('Quote & Buy')
             ->assertSee('target="_blank"', false)
-            ->assertSee(route('quote.riviera.private-car'), false)
+            ->assertSee('href="'.route('quote.home').'"', false)
+            ->assertDontSee('href="'.route('quote.riviera.private-car').'"', false)
             ->assertDontSee(route('quote.all-sport.private-car'), false);
     }
 
@@ -126,7 +129,7 @@ class QuoteBuyTest extends TestCase
 
         $this->get(route('quote.resume', $token))
             ->assertOk()
-            ->assertSee('Demonstration rate. This is not an insurer quotation.')
+            ->assertSee('Indicative rate. This is not a confirmed insurer quotation.')
             ->assertSee('No payment will be taken')
             ->assertDontSee('Pay now');
 
@@ -147,7 +150,7 @@ class QuoteBuyTest extends TestCase
             ->get(route('quote-buy.index'))
             ->assertOk()
             ->assertSee($quotation->reference)
-            ->assertSee('Demonstration');
+            ->assertSee('Recorded');
 
         $casey = User::query()->where('email', 'casey.brooks@eolas.test')->firstOrFail();
         $this->actingAs($casey)
@@ -194,7 +197,7 @@ class QuoteBuyTest extends TestCase
         $this->get(route('quote.resume', $token))
             ->assertOk()
             ->assertSee('The Grand Hotel')
-            ->assertSee('Demonstration rate');
+            ->assertSee('Indicative rate');
 
         $this->assertSame('44.80', Quotation::query()->firstOrFail()->latestVersion->total);
     }
@@ -293,7 +296,7 @@ class QuoteBuyTest extends TestCase
             ->assertSee('Declines')
             ->assertSee('Demonstration Insurer North')
             ->assertSee('Demonstration Insurer South')
-            ->assertSee('Demonstration quotation');
+            ->assertSee('Indicative quotation');
 
         $this->post(route('quote.resume.update', $token), ['direction' => 'select', 'result' => 0])->assertRedirect();
         $this->get(route('quote.resume', $token))

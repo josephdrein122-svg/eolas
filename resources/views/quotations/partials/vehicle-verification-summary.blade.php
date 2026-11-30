@@ -14,7 +14,7 @@
         <p>{{ $confirmedVehicle['description'] }}</p>
         @if (auth()->user()?->hasPermission('integrations.uat-rate'))
             <details class="quote-integration">
-                <summary>Administrator diagnostics</summary>
+                <summary>Vehicle record</summary>
                 <p>ABI {{ $confirmedVehicle['abi_code'] }}. Specification {{ $confirmedVehicle['identifier'] }}.@if (filled($confirmedVehicle['confirmed_by_name'] ?? null)) Confirmed by {{ $confirmedVehicle['confirmed_by_name'] }}.@endif</p>
             </details>
         @endif

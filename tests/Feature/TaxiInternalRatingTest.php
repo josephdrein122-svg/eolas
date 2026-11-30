@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Enums\InsurerOutcome;
 use App\Enums\QuoteStatus;
+use App\Enums\QuoteWorkflowState;
 use App\Models\Brand;
 use App\Models\InsurerQuoteOption;
+use App\Models\InsurerQuoteSelection;
 use App\Models\Product;
 use App\Models\Quotation;
 use App\Models\Role;
@@ -227,6 +229,94 @@ class TaxiInternalRatingTest extends TestCase
         $this->complete($agent, $quotation);
 
         return $quotation->fresh();
+    }
+
+    public function test_a_stored_taxi_quotation_stays_selected_on_the_results_page(): void
+    {
+        $agent = $this->staff('sales-agent', Brand::query()->where('code', 'RIV')->firstOrFail());
+        $quotation = $this->taxiQuote($agent, 'selected.taxi@example.com');
+        $option = $quotation->latestVersion->options()->create([
+            'status' => QuoteStatus::Draft,
+            'outcome' => InsurerOutcome::Quoted,
+            'provider' => 'nvt',
+            'result_source' => 'uat',
+            'total' => '900.00',
+            'excess' => '250.00',
+            'currency' => 'GBP',
+            'external_reference' => 'TX-900',
+            'response_data' => [
+                'insurer_name' => 'Harbour Taxi',
+                'pre_ipt_premium' => '800.00',
+            ],
+        ]);
+
+        $this->actingAs($agent)->post(route('quotations.select-quote', $quotation), [
+            'option' => $option->id,
+        ])->assertRedirect(route('quotations.show', [
+            'quotation' => $quotation,
+            'journey' => 'guided',
+            'step' => 'results',
+        ]));
+
+        $this->assertSame(QuoteWorkflowState::QuoteSelected, $quotation->fresh()->workflow_state);
+        $this->assertSame($option->id, InsurerQuoteSelection::query()->where('quotation_id', $quotation->id)->whereNull('superseded_at')->firstOrFail()->insurer_quote_option_id);
+
+        $this->actingAs($agent)->get(route('quotations.show', [
+            'quotation' => $quotation,
+            'journey' => 'guided',
+            'step' => 'results',
+        ]))->assertOk()
+            ->assertSee('Harbour Taxi is selected at')
+            ->assertSee('class="info-tip"', false)
+            ->assertSee('>Selected<', false);
+    }
+
+    public function test_occupation_and_employment_offer_the_taxi_shortcut_before_the_full_list(): void
+    {
+        config([
+            'integrations.providers.nvt.enabled' => true,
+            'integrations.providers.nvt.environment' => 'uat',
+            'integrations.providers.nvt.username' => 'uat-user',
+            'integrations.providers.nvt.password' => 'uat-secret',
+            'integrations.providers.nvt.endpoints.uat.enumeration' => 'https://nvt.test/getEnumerationAPI',
+        ]);
+        Http::fake([
+            'https://nvt.test/getEnumerationAPI' => function ($request) {
+                $items = match ($request['Type'] ?? '') {
+                    'Occupation' => [
+                        ['DE_SHOW' => 'Y', 'DE_SEQ' => 1, 'DE_CODE' => 'D34', 'DE_DESC' => 'Taxi Driver'],
+                        ['DE_SHOW' => 'Y', 'DE_SEQ' => 2, 'DE_CODE' => '001', 'DE_DESC' => 'Abattoir Worker'],
+                    ],
+                    'Employer' => [
+                        ['DE_SHOW' => 'Y', 'DE_SEQ' => 1, 'DE_CODE' => '703', 'DE_DESC' => 'Taxi Service'],
+                        ['DE_SHOW' => 'Y', 'DE_SEQ' => 2, 'DE_CODE' => '188', 'DE_DESC' => 'Abattoir'],
+                    ],
+                    default => [
+                        ['DE_SHOW' => 'Y', 'DE_SEQ' => 1, 'DE_CODE' => 'X', 'DE_DESC' => 'Example'],
+                    ],
+                };
+
+                return Http::response(['ok' => true, 'enumerations' => $items]);
+            },
+        ]);
+
+        $agent = $this->staff('sales-agent', Brand::query()->where('code', 'RIV')->firstOrFail());
+        $quotation = $this->taxiQuote($agent, 'shortcut.taxi@example.com');
+
+        $page = $this->actingAs($agent)->get(route('quotations.show', [
+            'quotation' => $quotation,
+            'journey' => 'guided',
+            'step' => 'about',
+        ]));
+
+        $page->assertOk()
+            ->assertSee('data-code-shortcut-value="D34"', false)
+            ->assertSee('data-code-shortcut-value="703"', false)
+            ->assertSee('Taxi Driver')
+            ->assertSee('Taxi Service')
+            ->assertSee('Abattoir Worker')
+            ->assertSee('value="preset"', false)
+            ->assertSee('>Other<', false);
     }
 
     private function authorise(): void

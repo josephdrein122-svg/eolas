@@ -14,7 +14,7 @@
 <main class="auth-shell">
     <section class="auth-panel">
         <a class="auth-brand" href="{{ route('login') }}">
-            <img class="auth-logo" src="{{ asset('brand/eolas-logo.jpg') }}" alt="{{ config('eolas.name') }}">
+            <img class="auth-logo" src="{{ eolas_logo() }}" alt="{{ config('eolas.name') }}">
         </a>
         @if (session('status'))
             <div class="alert alert-success" role="status">{{ session('status') }}</div>
@@ -25,7 +25,7 @@
         @yield('content')
     </section>
     <aside class="auth-showcase">
-        <img class="auth-logo" src="{{ asset('brand/eolas-logo.jpg') }}" alt="">
+        <img class="auth-logo" src="{{ eolas_logo() }}" alt="">
         <p>Quotations, customers and policies in one operating system.</p>
     </aside>
 </main>

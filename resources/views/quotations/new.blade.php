@@ -2,8 +2,8 @@
 @section('content')
     <header class="page-header">
         <div>
-            <h1>New Quote</h1>
-            <p>Start a quotation for a telephone enquiry. The customer does not need to begin online. No insurer is contacted.</p>
+            <h1>New Quote <x-info-tip>Start a quotation for a telephone enquiry. No insurer is contacted from this screen.</x-info-tip></h1>
+            <p>Choose the customer and product.</p>
         </div>
     </header>
     @php

@@ -26,9 +26,9 @@
 @elseif ($canRate && $withoutAbi && ! $liveConnection)
     <form method="post" action="{{ route('quotations.agent.motor-quote', $quotation) }}" data-wait="Requesting insurer prices">
         @csrf
-        <p>No verified ABI code is stored. This diagnostic test omits the ABI code. It is not a valid insurer quote.</p>
-        <label class="field"><input type="checkbox" name="confirm_without_abi" value="1" required> Send this incomplete diagnostic test without an ABI code.</label>
-        <button class="btn btn-primary" type="submit">Send diagnostic test without an ABI code</button>
+        <p>No verified ABI code is stored. <x-info-tip>A request without an ABI code is not a valid insurer quote.</x-info-tip></p>
+        <label class="field"><input type="checkbox" name="confirm_without_abi" value="1" required> Send this request without an ABI code.</label>
+        <button class="btn btn-primary" type="submit">Send without an ABI code</button>
     </form>
 @else
     <button class="btn btn-primary" type="button" disabled>Get insurer quotes</button>

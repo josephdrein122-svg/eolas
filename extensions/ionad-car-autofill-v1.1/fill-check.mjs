@@ -161,6 +161,138 @@ test('a claims No selects the false radio and garage is not chosen for overnight
     assert.match(result.optionNotFound.join('\n'), /Candidates:/);
 });
 
+test('ERS labels are filled and another site is left unchanged', () => {
+    class Node {
+        constructor(className, text = '') {
+            this.className = className;
+            this.classList = { contains: (name) => className.split(' ').includes(name) };
+            this.textContent = text;
+            this.children = [];
+            this.parentElement = null;
+            this.previousElementSibling = null;
+            this.value = '';
+            this.type = 'text';
+            this.tagName = 'DIV';
+            this.disabled = false;
+            this.dataset = {};
+        }
+
+        append(child) {
+            child.parentElement = this;
+            child.previousElementSibling = this.children.at(-1) || null;
+            this.children.push(child);
+
+            return child;
+        }
+
+        querySelector(selector) {
+            if (selector.includes(',')) {
+                const tags = selector.split(',');
+                const walk = (node) => {
+                    for (const child of node.children || []) {
+                        if (tags.includes(String(child.tagName || '').toLowerCase())) {
+                            return child;
+                        }
+                        const found = walk(child);
+                        if (found) {
+                            return found;
+                        }
+                    }
+
+                    return null;
+                };
+
+                return walk(this);
+            }
+            const name = selector.replace('.', '');
+            return this.children.find((child) => child.classList.contains(name))
+                || this.children.flatMap((child) => child.children || []).find((child) => child.classList?.contains(name))
+                || null;
+        }
+
+        closest(selector) {
+            const name = selector.replace('.', '');
+            let node = this;
+
+            while (node) {
+                if (node.classList?.contains(name)) {
+                    return node;
+                }
+                node = node.parentElement;
+            }
+
+            return null;
+        }
+
+        getClientRects() {
+            return [{}];
+        }
+
+        dispatchEvent() {}
+    }
+
+    const heading = new Node('nzade-b', 'Vehicle Details');
+    const box = new Node('nzap-b');
+    const label = new Node('nzap-f', 'Registration Number');
+    const input = new Node('nzawe-a');
+    input.tagName = 'INPUT';
+    box.append(label);
+    box.append(input);
+    const section = new Node('section');
+    section.append(heading);
+    section.append(box);
+    const document = {
+        querySelectorAll(selector) {
+            return selector === '.nzap-f' ? [label] : [];
+        },
+        querySelector() {
+            return null;
+        },
+    };
+    const context = createContext({
+        window: {},
+        document,
+        location: { hostname: 'etrade.ers.com', pathname: '/' },
+        getComputedStyle: () => ({ visibility: 'visible' }),
+        CSS: { escape: (value) => value },
+        Event: class Event {},
+        HTMLInputElement: class HTMLInputElement {},
+        HTMLTextAreaElement: class HTMLTextAreaElement {},
+        HTMLSelectElement: class HTMLSelectElement {},
+        chrome: { runtime: { onMessage: { addListener() {} } } },
+    });
+    const source = readFileSync(new URL('./content.js', import.meta.url), 'utf8')
+        .replace('chrome.runtime.onMessage.addListener', 'globalThis.__ionadErs = processErs; chrome.runtime.onMessage.addListener');
+    runInContext(source, context);
+    const filled = JSON.parse(JSON.stringify(context.__ionadErs({
+        ers: { fields: [
+            { section: 'Vehicle Details', label: 'Registration Number', value: 'DEV24 JNY' },
+            { section: 'Vehicle Details', label: 'Value', value: '600' },
+        ] },
+    }, false)));
+    assert.equal(input.value, 'DEV24 JNY');
+    assert.deepEqual(filled.filled, ['Registration Number']);
+    const blocked = JSON.parse(JSON.stringify(context.__ionadErs({ ers: { fields: [{ section: 'Vehicle Details', label: 'Registration Number', value: 'DEV24 JNY' }] } }, false)));
+    context.location = { hostname: 'www.comparethemarket.com', pathname: '/' };
+    const elsewhere = createContext({
+        window: {},
+        document,
+        location: { hostname: 'www.comparethemarket.com', pathname: '/' },
+        getComputedStyle: () => ({ visibility: 'visible' }),
+        CSS: { escape: (value) => value },
+        Event: class Event {},
+        HTMLInputElement: class HTMLInputElement {},
+        HTMLTextAreaElement: class HTMLTextAreaElement {},
+        HTMLSelectElement: class HTMLSelectElement {},
+        chrome: { runtime: { onMessage: { addListener() {} } } },
+    });
+    runInContext(source, elsewhere);
+    const refused = JSON.parse(JSON.stringify(elsewhere.__ionadErs({ ers: { fields: [{ label: 'Registration Number', value: 'OTHER1' }] } }, false)));
+    assert.equal(input.value, 'DEV24 JNY');
+    assert.match(refused.unsupported[0], /etrade\.ers\.com/);
+    assert.equal(blocked.matching[0], 'Registration Number');
+});
+
 test('the same answer is counted as already matching', () => {
     const form = page([['vehicleRegistration', 'DEV24 JNY']]);
     const result = JSON.parse(JSON.stringify(form.fill(quote)));

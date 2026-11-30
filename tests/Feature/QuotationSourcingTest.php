@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Enums\InsurerOutcome;
 use App\Enums\QuoteStatus;
 use App\Enums\TaskStatus;
+use App\Models\Activity;
 use App\Models\Brand;
+use App\Models\ExternalMarketQuote;
 use App\Models\Insurer;
 use App\Models\InsurerQuoteOption;
 use App\Models\Product;
@@ -49,9 +51,9 @@ class QuotationSourcingTest extends TestCase
         $this->completeRisk($agent, $quotation);
 
         foreach ([
-            [1, 'Insurer A', '980.00'],
-            [2, 'Insurer B', '1010.00'],
-            [3, 'Insurer C', '1100.00'],
+            [1, 'Admiral', '980.00'],
+            [2, 'Aviva', '1010.00'],
+            [3, 'AXA', '1100.00'],
         ] as [$slot, $name, $premium]) {
             $this->actingAs($agent)->post(route('quotations.external-quotes.store', $quotation), [
                 'slot' => $slot,
@@ -67,8 +69,9 @@ class QuotationSourcingTest extends TestCase
 
         $this->actingAs($agent)->post(route('quotations.external-quotes.store', $quotation), [
             'slot' => 1,
-            'insurer_name' => 'Insurer A',
+            'insurer_name' => 'Admiral',
             'annual_premium' => '990.00',
+            'quoted_on' => now()->toDateString(),
         ])->assertRedirect();
 
         $this->assertSame(3, $quotation->externalMarketQuotes()->count());
@@ -92,14 +95,132 @@ class QuotationSourcingTest extends TestCase
 
         $this->actingAs($agent)->get(route('quotations.show', $quotation))
             ->assertOk()
-            ->assertSee('Insurer A')
-            ->assertSee('Compare the Market — manually recorded')
+            ->assertSee('Admiral')
+            ->assertSee('Aggregator — manually recorded')
+            ->assertSee('Agg')
             ->assertSee('not API-verified')
-            ->assertSee('Open email draft')
             ->assertSee('too few to estimate a price');
+
+        $this->actingAs($agent)->get(route('quotations.panel', ['quotation' => $quotation, 'panel' => 'enquiries']))
+            ->assertOk()
+            ->assertSee('Open email draft')
+            ->assertDontSee('Open all emails');
+
+        $this->assertSame('450.00', (string) $quotation->externalMarketQuotes()->where('slot', 2)->firstOrFail()->total_excess);
+        $this->assertSame('aggregator', $quotation->externalMarketQuotes()->where('slot', 2)->firstOrFail()->source);
 
         Mail::assertNothingSent();
         Http::assertNothingSent();
+    }
+
+    public function test_an_aggregator_quotation_calculates_excess_and_keeps_a_legacy_source_readable(): void
+    {
+        [$agent, $quotation] = $this->quotation('HBR', 'Alex', 'Agent', 'alex.aggregator@example.com');
+        $this->completeRisk($agent, $quotation);
+        $today = now('Europe/London')->format('d/m/Y');
+
+        $this->actingAs($agent)->get(route('quotations.show', $quotation))
+            ->assertOk()
+            ->assertSee('Add Aggregator Quote')
+            ->assertSee('value="'.now('Europe/London')->toDateString().'"', false)
+            ->assertSee('data-search="hastings direct hastings"', false)
+            ->assertSee('data-search="hastings essential hastings"', false)
+            ->assertSee('data-search="hastings premier hastings"', false)
+            ->assertSee('Not Listed');
+
+        $this->actingAs($agent)->post(route('quotations.external-quotes.store', $quotation), [
+            'slot' => 1,
+            'insurer_name' => 'Hastings Direct',
+            'annual_premium' => '640.00',
+            'compulsory_excess' => '50',
+            'voluntary_excess' => '100',
+            'total_excess' => '999.00',
+            'quoted_on' => $today,
+            'cover_type' => 'comprehensive',
+        ])->assertRedirect();
+
+        $quote = $quotation->externalMarketQuotes()->firstOrFail();
+        $this->assertSame('150.00', (string) $quote->total_excess);
+        $this->actingAs($agent)->get(route('quotations.show', $quotation))
+            ->assertOk()
+            ->assertSee('£150.00')
+            ->assertSee('Agent recorded')
+            ->assertSee('Agg');
+
+        $this->actingAs($agent)->put(route('quotations.external-quotes.update', [$quotation, $quote]), [
+            'form_key' => $quote->id,
+            'insurer_name' => 'Hastings Direct',
+            'annual_premium' => '640.00',
+            'compulsory_excess' => '50',
+            'voluntary_excess' => '200',
+            'quoted_on' => '01/03/2024',
+        ])->assertRedirect();
+        $this->assertSame('250.00', (string) $quote->refresh()->total_excess);
+        $this->assertSame('2024-03-01', $quote->quoted_on?->toDateString());
+
+        $this->actingAs($agent)->put(route('quotations.external-quotes.update', [$quotation, $quote]), [
+            'form_key' => $quote->id,
+            'insurer_name' => 'Hastings Direct',
+            'annual_premium' => '640.00',
+            'compulsory_excess' => '350',
+            'voluntary_excess' => '',
+            'quoted_on' => '01/03/2024',
+        ])->assertRedirect();
+        $quote->refresh();
+        $this->assertSame('350.00', (string) $quote->total_excess);
+        $this->assertNull($quote->voluntary_excess);
+        $this->assertSame('2024-03-01', $quote->quoted_on?->toDateString());
+
+        $this->actingAs($agent)->from(route('quotations.show', $quotation))->put(route('quotations.external-quotes.update', [$quotation, $quote]), [
+            'form_key' => $quote->id,
+            'insurer_name' => 'Hastings Direct',
+            'annual_premium' => 'not-a-price',
+            'quoted_on' => '01/03/2024',
+        ])->assertRedirect()
+            ->assertSessionHasErrors('annual_premium');
+        $this->assertSame('2024-03-01', $quote->refresh()->quoted_on?->toDateString());
+
+        $this->actingAs($agent)->post(route('quotations.external-quotes.store', $quotation), [
+            'slot' => 2,
+            'insurer_name' => 'Not Listed',
+            'annual_premium' => '700.00',
+            'quoted_on' => $today,
+            'notes' => 'Please call the customer.',
+        ])->assertSessionHasErrors('notes');
+
+        $this->actingAs($agent)->post(route('quotations.external-quotes.store', $quotation), [
+            'slot' => 2,
+            'insurer_name' => 'Not Listed',
+            'annual_premium' => '700.00',
+            'compulsory_excess' => '250',
+            'voluntary_excess' => '0',
+            'quoted_on' => $today,
+            'notes' => 'Insurer: Example Motor Insurance. Quoted through aggregator website.',
+        ])->assertRedirect();
+
+        $custom = $quotation->externalMarketQuotes()->where('slot', 2)->firstOrFail();
+        $this->assertSame('Not Listed', $custom->insurer_name);
+        $this->assertSame('Example Motor Insurance', $custom->custom_insurer_name);
+        $this->assertSame('250.00', (string) $custom->total_excess);
+        $this->assertStringContainsString('Insurer: Example Motor Insurance', (string) $custom->notes);
+
+        ExternalMarketQuote::query()->whereKey($quote->id)->update([
+            'source' => 'compare_the_market',
+            'valid_until' => '2026-12-01',
+        ]);
+
+        $this->actingAs($agent)->get(route('quotations.show', $quotation))
+            ->assertOk()
+            ->assertSee('Example Motor Insurance')
+            ->assertSee('Agg')
+            ->assertSee('Aggregator — manually recorded')
+            ->assertSee('01/12/2026')
+            ->assertDontSee('Compare the Market — manually recorded');
+
+        $activity = Activity::query()->where('subject_id', $quotation->id)->where('event', 'external_quote.replaced')->firstOrFail();
+        $this->assertSame('aggregator', $activity->properties['source'] ?? null);
+        $this->assertSame($quotation->reference, $activity->properties['quotation_reference'] ?? null);
+        $this->assertArrayHasKey('previous', $activity->properties);
     }
 
     public function test_confirming_a_sent_enquiry_creates_one_follow_up_and_a_response_closes_it(): void
@@ -129,7 +250,8 @@ class QuotationSourcingTest extends TestCase
         $this->assertSame(1, Task::query()->where('quotation_id', $quotation->id)->count());
         $this->assertSame($agent->id, $task->assigned_user_id);
         $this->assertSame(now($zone)->addDay()->toDateString(), $task->due_at?->timezone($zone)->toDateString());
-        $this->assertStringContainsString($quotation->reference, $task->title);
+        $this->assertSame('Follow up with Aviva', $task->title);
+        $this->assertStringContainsString($quotation->reference, (string) $task->description);
         $submission->refresh();
         $this->assertSame('awaiting_response', $submission->status->value);
 

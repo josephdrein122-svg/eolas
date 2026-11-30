@@ -123,6 +123,39 @@ class Customer extends Model
         return $this->hasMany(Claim::class);
     }
 
+    public function initials(): string
+    {
+        $first = trim((string) $this->first_name);
+        $last = trim((string) $this->last_name);
+
+        if ($first !== '' && $last !== '') {
+            return $this->nameLetter($first).$this->nameLetter($last);
+        }
+
+        $title = strtolower(rtrim(trim((string) $this->title), '.'));
+        $honorifics = ['mr', 'mrs', 'ms', 'miss', 'dr', 'mx', 'prof', 'sir', 'lady', 'lord', 'rev'];
+        $parts = array_values(array_filter(
+            preg_split('/\s+/', trim((string) $this->display_name)) ?: [],
+            function (string $part) use ($honorifics, $title): bool {
+                $token = strtolower(rtrim($part, '.'));
+
+                return $token !== '' && $token !== $title && ! in_array($token, $honorifics, true);
+            },
+        ));
+        $letters = '';
+
+        foreach (array_slice($parts, 0, 2) as $part) {
+            $letters .= $this->nameLetter($part);
+        }
+
+        return $letters;
+    }
+
+    private function nameLetter(string $name): string
+    {
+        return mb_strtoupper(mb_substr($name, 0, 1));
+    }
+
     #[Scope]
     protected function search(Builder $query, string $term): void
     {

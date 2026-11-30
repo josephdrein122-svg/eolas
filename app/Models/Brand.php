@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'legal_entity_id', 'name', 'slug', 'code', 'logo_path', 'primary_colour',
+    'sidebar_colour', 'quote_button_colour',
     'email', 'phone', 'website', 'address_line_1', 'address_line_2', 'city',
     'county', 'postcode', 'country', 'status',
 ])]

@@ -17,7 +17,7 @@ abstract class AbstractIntegrationAdapter implements IntegrationAdapter
             'connected' => false,
             'live_call_made' => false,
             'provider' => $this->provider()->value,
-            'message' => $this->provider()->label().' is not connected. No external request has been sent. The payload below is mock demonstration data.',
+            'message' => $this->provider()->label().' is not connected. No external request has been sent.',
             'mock' => [
                 'environment' => (string) config('app.env'),
                 'operation' => 'status',

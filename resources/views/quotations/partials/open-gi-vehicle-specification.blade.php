@@ -29,7 +29,7 @@
         @endif
         @if (auth()->user()?->hasPermission('integrations.uat-rate'))
             <details class="quote-integration">
-                <summary>Administrator diagnostics — vehicle specification</summary>
+                <summary>Vehicle specification record</summary>
                 <p>Open GI has no confirmed specification for this vehicle. The registration details can be saved.</p>
                 @if (is_array($vehicleDiscovery ?? null))
                     <p>{{ $vehicleDiscovery['message'] }}</p>
@@ -95,7 +95,7 @@
         @endif
         @if (auth()->user()?->hasPermission('integrations.uat-rate'))
             <details class="quote-integration">
-                <summary>Administrator diagnostics</summary>
+                <summary>Vehicle record</summary>
                 @if ($confirmedVehicle)
                     <p>Confirmed {{ ($confirmedVehicle['confirmation_method'] ?? '') === 'automatic' ? 'automatically from one matching specification' : 'by the agent' }}. Identifier {{ $confirmedVehicle['identifier'] }}. ABI {{ $confirmedVehicle['abi_code'] }}.@if (filled($confirmedVehicle['confirmed_by_name'] ?? null)) Confirmed by {{ $confirmedVehicle['confirmed_by_name'] }}.@endif</p>
                 @endif

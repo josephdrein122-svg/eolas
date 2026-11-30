@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ESignPackStatus;
 use App\Enums\QuoteStatus;
 use App\Enums\QuoteWorkflowState;
 use App\Http\Requests\StoreQuotationRequest;
+use App\Models\Brand;
 use App\Models\Customer;
 use App\Models\Insurer;
 use App\Models\InsurerInstruction;
@@ -16,6 +18,7 @@ use App\Services\Motor\MotorRiskCatalogue;
 use App\Services\Motor\PrivateCarVersionComparison;
 use App\Services\Motor\PrivateCarWorkflow;
 use App\Services\Quotes\PublicQuoteJourney;
+use App\Services\Sales\CustomerOfferGate;
 use App\Support\Money;
 use App\Support\PageSize;
 use App\Support\PaymentTerms;
@@ -37,14 +40,24 @@ class QuotationController extends Controller
             ->with(['customer', 'product', 'latestVersion', 'currentSelection'])
             ->when($request->filled('q'), function ($query) use ($request): void {
                 $term = '%'.$request->string('q')->toString().'%';
-                $query->where(function ($query) use ($term): void {
+                $compact = '%'.preg_replace('/\s+/', '', $request->string('q')->toString()).'%';
+                $query->where(function ($query) use ($term, $compact): void {
                     $query->where('reference', 'like', $term)
+                        ->orWhere('source_website', 'like', $term)
                         ->orWhereHas('customer', fn ($customer) => $customer->where('display_name', 'like', $term))
+                        ->orWhereHas('customer.addresses', function ($address) use ($term, $compact): void {
+                            $address->where('postcode', 'like', $term)
+                                ->orWhereRaw("replace(postcode, ' ', '') like ?", [$compact]);
+                        })
+                        ->orWhereHas('versions', fn ($version) => $version->where('proposal_data->aggregator->reference', 'like', $term))
                         ->orWhereHas('currentSelection', fn ($selection) => $selection->where('insurer_name', 'like', $term));
                 });
             })
             ->when($request->filled('insurer'), function ($query) use ($request): void {
                 $query->whereHas('currentSelection', fn ($selection) => $selection->where('insurer_name', 'like', '%'.$request->string('insurer')->toString().'%'));
+            })
+            ->when($request->filled('quoted_on'), function ($query) use ($request): void {
+                $query->whereDate('created_at', $request->date('quoted_on'));
             })
             ->when($request->filled('status'), function ($query) use ($request): void {
                 $status = $request->string('status')->toString();
@@ -55,6 +68,12 @@ class QuotationController extends Controller
                     $query->where('status', $status);
                 }
             })
+            ->when($request->string('esign')->toString() === 'awaiting', function ($query): void {
+                $query->whereHas('esignPacks', function ($packs): void {
+                    $packs->where('status', ESignPackStatus::AwaitingSignature->value)
+                        ->whereRaw('esign_packs.version_number = (select max(latest.version_number) from esign_packs as latest where latest.quotation_id = esign_packs.quotation_id)');
+                });
+            })
             ->orderBy($sort, $direction)
             ->orderBy('id')
             ->paginate(PageSize::from($request))
@@ -64,6 +83,7 @@ class QuotationController extends Controller
             'quotations' => $quotations,
             'statuses' => QuoteStatus::cases(),
             'workflows' => QuoteWorkflowState::cases(),
+            'esignFilter' => Brand::query()->whereKey(Context::get('brand_id'))->value('code') === 'HBR',
         ]);
     }
 
@@ -76,7 +96,7 @@ class QuotationController extends Controller
             'products' => Product::query()
                 ->where('status', 'active')
                 ->whereHas('brands', fn ($query) => $query->where('brands.id', Context::get('brand_id'))->where('brand_product.is_active', true))
-                ->orderBy('name')
+                ->brokerCatalogue()
                 ->get(),
             'insurers' => Insurer::query()->with('schemes')->orderBy('name')->get(),
             'selectedCustomer' => request('customer'),
@@ -204,10 +224,11 @@ class QuotationController extends Controller
             ->with('status', 'Payment terms saved for this brand.');
     }
 
-    public function simulatePayment(Request $request, Quotation $quotation): RedirectResponse
+    public function simulatePayment(Request $request, Quotation $quotation, CustomerOfferGate $offers): RedirectResponse
     {
         $this->authorize('view', $quotation);
         abort_unless(auth()->user()->hasPermission('quotes.create'), 403);
+        $offers->assertSettled($quotation);
 
         $premiums = $this->premiums($quotation);
         abort_if($premiums === [], 422, 'There is no price to collect.');

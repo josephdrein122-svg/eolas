@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'brand_id', 'quotation_id', 'quote_version_id', 'underwriter_organisation_id', 'underwriter_contact_id',
-    'assigned_user_id', 'task_id', 'created_by', 'status', 'delivery_evidence', 'submitted_on', 'follow_up_on',
+    'assigned_user_id', 'task_id', 'created_by', 'status', 'recipient_email', 'delivery_evidence', 'submitted_on', 'follow_up_on',
     'subject', 'body', 'presentation', 'missing',
 ])]
 class UnderwriterSubmission extends Model
@@ -33,6 +33,11 @@ class UnderwriterSubmission extends Model
     public function quotation(): BelongsTo
     {
         return $this->belongsTo(Quotation::class);
+    }
+
+    public function mailboxMessages(): HasMany
+    {
+        return $this->hasMany(MailboxMessage::class, 'underwriter_submission_id')->latest('received_at');
     }
 
     public function version(): BelongsTo

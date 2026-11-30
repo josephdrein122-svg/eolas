@@ -4,11 +4,11 @@
     <header class="page-header">
         <div>
             <p class="journey-kicker">{{ $brandName ?? 'Riviera Insurance' }}</p>
-            <h1>What would you like to cover?</h1>
-            <p>Choose a product to begin. Private Car, Taxi and Home save an enquiry here. GAP and Wedding open the existing Riviera quotation sites. No payment is taken on this page and no cover is issued.</p>
+            <h1>What would you like to cover? <x-info-tip>Choose a product to begin. No payment is taken on this page and no cover is issued.</x-info-tip></h1>
+            <p>Choose Private Car or Taxi. No payment is taken on this page and no cover is issued.</p>
         </div>
     </header>
-    <div class="product-grid">
+    <div class="product-grid @if (count($products) === 2) is-pair @endif">
         @foreach ($products as $code => $product)
             <article class="card card-pad product-card">
                 <x-icon :name="$product['icon']" />
@@ -22,7 +22,7 @@
                     <a class="btn btn-primary" href="{{ route($product['public_journey']) }}">Start car quote</a>
                 @elseif ($product['enabled'])
                     <p>Online quotation. Insurer rating stays off until it is authorised.</p>
-                    <a class="btn btn-primary" href="{{ route('quote.product', $code) }}">Get a quote</a>
+                    <a class="btn btn-primary" href="{{ route('quote.product', $code) }}">{{ $code === 'taxi' ? 'Start taxi quote' : 'Get a quote' }}</a>
                 @elseif ($code === 'home')
                     <p>Offered by this broker. Online rating is not connected, so a live price is not shown. You can save the property details and an agent can continue them.</p>
                     <a class="btn btn-primary" href="{{ route('quote.product', $code) }}">Continue without a price</a>

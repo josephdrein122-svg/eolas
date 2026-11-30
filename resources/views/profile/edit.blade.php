@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-    <header class="page-header"><div><h1>Profile</h1><p>{{ auth()->user()->email }} · {{ auth()->user()->job_title }}</p></div></header>
+    <header class="page-header"><div><h1>Profile <x-info-tip>Your sign-in details.</x-info-tip></h1><p>{{ auth()->user()->email }} · {{ auth()->user()->job_title }}</p></div></header>
     <form class="card card-pad" method="post" action="{{ route('profile.password') }}">
         @csrf
         @method('PUT')

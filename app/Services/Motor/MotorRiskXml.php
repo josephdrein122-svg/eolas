@@ -275,8 +275,13 @@ class MotorRiskXml
             }
         }
 
-        if ($this->answered($values['sporting_profession'] ?? null) && ! $this->negative($values['sporting_profession'])) {
-            $profession = trim((string) $values['sporting_profession']);
+        $profession = trim((string) ($values['sporting_profession'] ?? ''));
+
+        if (strtolower($profession) === 'other') {
+            $profession = trim((string) ($values['sporting_profession_other'] ?? ''));
+        }
+
+        if ($this->answered($profession) && ! $this->negative($profession)) {
             $uncertainties[] = 'Sporting profession is "'.$profession.'". It stays on the quotation and the occupation is unchanged. Open GI Motor has no documented element for a sporting profession, so this diagnostic request does not include it. The UAT result stays diagnostic and is not a customer-ready offer until the insurer confirms how professional sporting activity should be disclosed.';
         }
 
@@ -439,7 +444,7 @@ class MotorRiskXml
             return;
         }
 
-        $blockers[] = 'No verified vehicle ABI code is stored. Open GI UAT error 3011 rejected a request that omitted Vehicle/ABICode because no car code was entered. The model name is kept and is not copied into that element. The rating request stays blocked.';
+        $blockers[] = 'No verified vehicle ABI code is stored. Open GI error 3011 rejected a request that omitted Vehicle/ABICode because no car code was entered. The model name is kept and is not copied into that element. The rating request stays blocked.';
     }
 
     private function negative(mixed $value): bool

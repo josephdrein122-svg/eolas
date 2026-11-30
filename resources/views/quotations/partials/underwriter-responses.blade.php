@@ -28,7 +28,7 @@
                 @forelse ($latest as $response)
                     @php
                         $requested = $profile->display('cover_type', $catalogue);
-                        $offered = $response->cover_type ?: 'Not recorded';
+                        $offered = $response->cover_type ? \App\Support\MotorCoverType::label($response->cover_type) : 'Not recorded';
                         $differs = $offered !== 'Not recorded' && strcasecmp($offered, $requested) !== 0 && strcasecmp($offered, (string) ($profile->values['cover_type'] ?? '')) !== 0;
                     @endphp
                     <tr>

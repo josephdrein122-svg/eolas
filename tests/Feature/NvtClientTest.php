@@ -171,6 +171,36 @@ class NvtClientTest extends TestCase
         $this->assertSame('malformed', IntegrationAuditEvent::query()->where('operation', 'nvt.vehicle')->value('status'));
     }
 
+    public function test_taxi_vehicle_lookup_uses_the_live_endpoint_when_that_environment_is_selected(): void
+    {
+        config([
+            'integrations.providers.nvt.enabled' => true,
+            'integrations.providers.nvt.taxi_environment' => 'live',
+            'integrations.providers.nvt.environment' => 'uat',
+            'integrations.providers.nvt.username' => 'live-user',
+            'integrations.providers.nvt.password' => 'live-secret',
+            'integrations.providers.nvt.vehicle_lookup_enabled' => true,
+            'integrations.providers.nvt.endpoints.live.vehicle' => 'https://nvt.live/getDVLAAPI',
+            'integrations.providers.nvt.endpoints.uat.vehicle' => 'https://nvt.test/getDVLAAPI',
+        ]);
+        Http::fake([
+            'https://nvt.live/getDVLAAPI' => Http::response([
+                'Status' => 'Success',
+                'Content' => ['DLVAResult' => ['Vehicle' => [
+                    'Make' => 'Ford',
+                    'Model' => 'Galaxy',
+                    'ABICode' => '12345678',
+                ]]],
+            ]),
+        ]);
+
+        $result = app(NvtClient::class)->vehicleLookup('AB12 CDE');
+
+        $this->assertTrue($result['called']);
+        Http::assertSent(fn ($request): bool => $request->url() === 'https://nvt.live/getDVLAAPI');
+        Http::assertNotSent(fn ($request): bool => $request->url() === 'https://nvt.test/getDVLAAPI');
+    }
+
     public function test_vehicle_lookup_and_licensing_use_the_confirmed_json_operations(): void
     {
         config([

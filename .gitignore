@@ -11,6 +11,7 @@
 .env.uat
 .env.production
 .env.hosted-quotes-history
+/open-gi-interchange-tests/results/private/
 .phpactor.json
 .phpunit.result.cache
 /.codex
@@ -33,3 +34,32 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+# Additional environment files
+.env.*
+!.env.example
+!.env.production.example
+!.env.uat.example
+
+# Local databases and database backups
+*.sqlite
+*.sqlite3
+*.sql
+*.sql.gz
+*.dump
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Open GI test results
+/open-gi-interchange-tests/results/
+
+# Private application storage
+/storage/app/private/
+/storage/app/public/
+/storage/logs/
+
+# Confidential insurer documentation
+/docs/Insurer Matrix - Private Car Updated.xlsx

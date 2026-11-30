@@ -1,6 +1,6 @@
 @extends('layouts.portal')
 @section('content')
-    <h1>My documents</h1>
+    <h1>My documents <x-info-tip>These are the documents your adviser has shared with you.</x-info-tip></h1>
     @if ($documents->isEmpty())
         <p class="empty-state">No documents are available for this account yet.</p>
     @else

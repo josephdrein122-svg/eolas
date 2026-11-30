@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-    <header class="page-header"><div><h1>Renewals</h1><p>Upcoming renewal work for {{ $currentBrand->name }}.</p></div></header>
+    <header class="page-header"><div><h1>Renewals <x-info-tip>Renewals coming due for {{ $currentBrand->name }}.</x-info-tip></h1><p>Upcoming renewal work.</p></div></header>
     <section class="card"><div class="table-wrap"><table>
         <thead><tr><th>Policy</th><th>Customer</th><th>Renewal date</th><th>Status</th></tr></thead>
         <tbody>

@@ -3,6 +3,13 @@
     @php
         $enabledAssistants = 0;
         $availableAssistants = 0;
+        $assistantIcons = [
+            'eolas' => '✦',
+            'sales' => '🎯',
+            'underwriting' => '⚖',
+            'renewals' => '↻',
+            'intelligence' => '📊',
+        ];
         foreach ($assistants as $assistant) {
             if (! empty($assistant['implemented'])) {
                 $availableAssistants++;
@@ -16,8 +23,8 @@
     <section class="card ai-hub-hero">
         <div class="ai-hub-hero-copy">
             <p class="ai-hub-eyebrow">{{ $currentBrand->name }} · Operator platform</p>
-            <h1>AI Hub</h1>
-            <p>Turn assistants on or off for {{ $currentBrand->name }}. The team only sees an assistant that is enabled. Saving an instruction does not contact a model.</p>
+            <h1>AI Hub <x-info-tip>The team only sees an assistant that is switched on. Saving an instruction does not contact a model.</x-info-tip></h1>
+            <p>Assistants for {{ $currentBrand->name }}.</p>
         </div>
         <div class="ai-hub-stats">
             <article><span>Enabled</span><strong>{{ $enabledAssistants }}</strong><em>Workflows on</em></article>
@@ -28,6 +35,7 @@
     </section>
     <div class="ai-hub-tabs" role="tablist" aria-label="AI Hub">
         <button class="ai-hub-tab is-active" type="button" data-ai-hub-tab="workspace">Operator control</button>
+        <button class="ai-hub-tab" type="button" data-ai-hub-tab="replies">Insurer replies</button>
         <button class="ai-hub-tab" type="button" data-ai-hub-tab="management">Management</button>
     </div>
     @if ($canManage)
@@ -39,9 +47,9 @@
     @foreach ($assistants as $assistant)
         <article @class(['ai-hub-control-card', 'is-on' => $assistant['enabled'] && $assistant['implemented'], 'is-planned' => ! $assistant['implemented']])>
             <div class="ai-hub-control-card-head">
-                <img class="nav-icon nav-icon--img" src="{{ asset('brand/aonad-icons/start.svg') }}" alt="" width="20" height="20">
+                <span class="ai-hub-control-icon" aria-hidden="true">{{ $assistantIcons[$assistant['key']] ?? '✦' }}</span>
                 <div>
-                    <h2>{{ $assistant['name'] }}</h2>
+                    <strong>{{ $assistant['name'] }}</strong>
                     <p>{{ $assistant['description'] }}</p>
                 </div>
             </div>
@@ -49,12 +57,13 @@
                 <span @class([
                     'ai-status-planned' => ! $assistant['implemented'],
                     'ai-status-partial' => $assistant['implemented'] && $assistant['status'] === 'draft',
-                    'ai-status-live' => $assistant['implemented'] && $assistant['enabled'] && $assistant['status'] === 'published',
-                ])>{{ ! $assistant['implemented'] ? 'Unavailable' : ($assistant['status'] === 'published' ? ($assistant['enabled'] ? 'On' : 'Off') : ucfirst($assistant['status'])) }}</span>
+                    'ai-status-live' => $assistant['implemented'] && $assistant['status'] === 'published',
+                ])>{{ ! $assistant['implemented'] ? 'Unavailable' : ($assistant['status'] === 'published' ? ($assistant['enabled'] ? 'Enabled' : 'Off') : ucfirst($assistant['status'])) }}</span>
                 <span class="ai-hub-control-usage">Version {{ $assistant['version'] }}</span>
             </div>
+            <div class="ai-hub-control-card-actions">
             @if ($canManage)
-                <form method="post" action="{{ route('ai.hub.update', $assistant['key']) }}">
+                <form class="ai-hub-toggle-form" method="post" action="{{ route('ai.hub.update', $assistant['key']) }}">
                     @csrf
                     @method('PUT')
                     <input type="hidden" name="name" value="{{ $assistant['name'] }}">
@@ -68,19 +77,19 @@
                         <input type="hidden" name="sources[]" value="{{ $source }}">
                     @endforeach
                     <input type="hidden" name="enabled" value="{{ $assistant['enabled'] ? '0' : '1' }}">
-                    <button class="ai-switch {{ $assistant['enabled'] ? 'is-on' : '' }}" type="submit" aria-pressed="{{ $assistant['enabled'] ? 'true' : 'false' }}"><i aria-hidden="true"></i>{{ $assistant['enabled'] ? 'On' : 'Off' }}</button>
+                    <label class="ai-toggle" title="{{ $assistant['enabled'] ? 'Turn off' : 'Turn on' }}">
+                        <input type="checkbox" data-ai-toggle @checked($assistant['enabled'])>
+                        <span class="ai-toggle-track" aria-hidden="true"></span>
+                        <span class="ai-toggle-label">{{ $assistant['enabled'] ? 'On' : 'Off' }}</span>
+                    </label>
                 </form>
-                @if ($assistant['implemented'])
-                    <form method="post" action="{{ route('ai.hub.test', $assistant['key']) }}">
-                        @csrf
-                        <label class="sr-only" for="try-{{ $assistant['key'] }}">Test question</label>
-                        <input id="try-{{ $assistant['key'] }}" name="prompt" required maxlength="500" placeholder="Ask a test question">
-                        <button class="btn" type="submit">Try it</button>
-                    </form>
-                @else
-                    <p>Not available until this workflow is built.</p>
-                @endif
-                <button class="btn" type="button" data-open-dialog="assistant-{{ $assistant['key'] }}">Edit</button>
+            @endif
+                <button class="btn compact ghost" type="button" data-ai-agent-open="{{ $assistant['key'] }}">Try it</button>
+            @if ($canManage)
+                <button class="btn compact" type="button" data-open-dialog="assistant-{{ $assistant['key'] }}">Edit</button>
+            @endif
+            </div>
+            @if ($canManage)
                 <dialog id="assistant-{{ $assistant['key'] }}" class="assistant-dialog user-modal">
                     <form method="post" action="{{ route('ai.hub.update', $assistant['key']) }}">
                         @csrf
@@ -134,6 +143,9 @@
         document.querySelectorAll('[data-close-dialog]').forEach((button) => {
             button.addEventListener('click', () => button.closest('dialog')?.close());
         });
+        document.querySelectorAll('[data-ai-toggle]').forEach((box) => {
+            box.addEventListener('change', () => box.form?.requestSubmit());
+        });
         document.querySelectorAll('[data-ai-hub-tab]').forEach((tab) => {
             tab.addEventListener('click', () => {
                 document.querySelectorAll('[data-ai-hub-tab]').forEach((item) => item.classList.remove('is-active'));
@@ -144,6 +156,55 @@
             });
         });
     </script>
+    <section class="card card-pad" data-ai-hub-panel="replies" hidden>
+        <h2>Insurer reply reading</h2>
+        <p>Add a redacted example of how an underwriter reply should be read. Approving it teaches the existing reading. This does not train a separate model, and it does not change a quotation until an agent accepts a reading.</p>
+        <h3>Recent filed replies</h3>
+        @forelse ($replyMessages as $reply)
+            <p>
+                {{ $reply->quotation?->reference ?? 'Quotation' }}
+                · {{ $reply->underwriterSubmission?->organisation?->name ?? 'Insurer' }}
+                · {{ $reply->received_at ? uk_datetime($reply->received_at) : 'Not recorded' }}
+                · {{ $reply->responseExtraction?->historical ? 'Historical reading' : ($reply->responseExtraction?->status?->label() ?? 'Not read') }}
+                @if ($canReread)
+                    · <a href="{{ route('integrations.microsoft.message', $reply) }}">Open</a>
+                    @if ($reply->responseExtraction === null || $reply->responseExtraction->status === \App\Enums\InsurerExtractionStatus::PendingReview)
+                        <form method="post" action="{{ route('integrations.microsoft.reread', $reply) }}">
+                            @csrf
+                            <button class="btn" type="submit">Read again</button>
+                        </form>
+                    @endif
+                @endif
+            </p>
+        @empty
+            <p class="empty">No filed insurer reply is waiting.</p>
+        @endforelse
+        <h3>Examples</h3>
+        @forelse ($replyExamples as $example)
+            <article>
+                <p><strong>{{ $example->title }}</strong> · {{ $example->status }}</p>
+                <p>{{ $example->body }}</p>
+                @if ($canManage && $example->status === 'draft')
+                    <form method="post" action="{{ route('ai.hub.knowledge.approve', $example) }}">@csrf<button class="btn" type="submit">Approve example</button></form>
+                @endif
+                @if ($canManage && $example->status === 'published')
+                    <form method="post" action="{{ route('ai.hub.knowledge.withdraw', $example) }}">@csrf<button class="btn" type="submit">Withdraw example</button></form>
+                @endif
+            </article>
+        @empty
+            <p class="empty">No insurer reply example is stored yet.</p>
+        @endforelse
+        @if ($canManage)
+            <form method="post" action="{{ route('ai.hub.replies.store') }}">
+                @csrf
+                <div class="field"><label for="reply-example-title">Example</label><input id="reply-example-title" name="title" required maxlength="160" value="{{ old('title') }}" placeholder="Underwriter agrees to the proposed premium"></div>
+                <div class="field"><label for="reply-example-body">Redacted conversation and the reading it should produce</label><textarea id="reply-example-body" name="body" rows="6" required maxlength="4000">{{ old('body') }}</textarea></div>
+                <p class="hint">Leave out email addresses, telephone numbers, postcodes and quotation references. A draft is not used until it is approved.</p>
+                @error('body')<p>{{ $message }}</p>@enderror
+                <button class="btn btn-primary" type="submit">Save example</button>
+            </form>
+        @endif
+    </section>
     <section class="card card-pad ai-hub-management" data-ai-hub-panel="management" hidden>
         <h2>Management</h2>
         <h2>Approved guidance</h2>

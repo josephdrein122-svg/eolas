@@ -16,9 +16,25 @@ class CommunicationController extends Controller
     public function index(EmailProvider $email, SmsProvider $sms, TelephonyProvider $telephony): View
     {
         abort_unless(auth()->user()->hasPermission('communications.view'), 403);
+        $channel = request()->string('channel')->toString();
+        $counts = Conversation::query()->selectRaw(
+            "count(*) as total, sum(channel = 'email') as email, sum(channel = 'phone') as phone, sum(channel = 'sms') as sms",
+        )->first();
 
         return view('communications.index', [
-            'conversations' => Conversation::query()->with('customer')->latest()->paginate(PageSize::from(request()))->withQueryString(),
+            'channel' => in_array($channel, ['email', 'phone', 'sms'], true) ? $channel : '',
+            'counts' => [
+                'total' => (int) ($counts->total ?? 0),
+                'email' => (int) ($counts->email ?? 0),
+                'phone' => (int) ($counts->phone ?? 0),
+                'sms' => (int) ($counts->sms ?? 0),
+            ],
+            'conversations' => Conversation::query()->with('customer')->latest()
+                ->when($channel === 'email', fn ($query) => $query->where('channel', 'email'))
+                ->when($channel === 'phone', fn ($query) => $query->where('channel', 'phone'))
+                ->when($channel === 'sms', fn ($query) => $query->where('channel', 'sms'))
+                ->paginate(PageSize::from(request()))
+                ->withQueryString(),
             'templates' => CommunicationTemplate::query()
                 ->where(function ($query): void {
                     $query->whereNull('brand_id')->orWhere('brand_id', Context::get('brand_id'));

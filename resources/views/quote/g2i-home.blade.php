@@ -3,8 +3,8 @@
     <header class="page-header">
         <div>
             <p class="journey-kicker">Got 2 Insure</p>
-            <h1>Private car insurance</h1>
-            <p>This quotation is prepared for Got 2 Insure. It uses the shared Private Car questions. Insurer rating is not connected, so a price is not shown and cover is not issued. Official contact details have not been supplied.</p>
+            <h1>Private car insurance <x-info-tip>This quotation is prepared for Got 2 Insure. Insurer rating is not connected, so a price is not shown and cover is not issued.</x-info-tip></h1>
+            <p>This quotation uses the shared Private Car questions.</p>
         </div>
     </header>
     <article class="card card-pad product-card">

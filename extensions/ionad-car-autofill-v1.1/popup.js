@@ -74,7 +74,7 @@ function apiBase(){
 function showRetrieved(stored){
  const loaded=Boolean(stored.carQuote);
  if($('retrieved')) $('retrieved').hidden=!loaded;
- if($('fillBtn')) $('fillBtn').disabled=!loaded;
+ if($('fillBtn')){if($('fillBtn').dataset) $('fillBtn').dataset.loaded=loaded?'1':'0'; $('fillBtn').disabled=!loaded||$('portal')?.value==='other';}
  const fields={
   quoteCustomer: stored.quoteCustomer||'Not recorded',
   quoteReference: stored.quoteReference||'Not recorded',
@@ -130,18 +130,45 @@ function summarise(result){
  ].filter(Boolean).join('\n');
  return lines||'No matching fields on this page.';
 }
+function localOrigins(origin){
+ const match=String(origin).match(/^(http:\/\/(?:127\.0\.0\.1|localhost)):(\d+)$/);
+ if(!match) return [origin];
+ const other=match[2]==='8100'?'8101':match[2]==='8101'?'8100':'';
+ return other?[origin,match[1]+':'+other]:[origin];
+}
+async function redeemCode(code,url){
+ const origins=localOrigins(new URL(url).origin);
+ let last=null;
+ for(const origin of origins){
+  const allowed=await chrome.permissions.request({origins:[origin+'/*']});
+  if(!allowed) throw Error('Browser access to Eòlas was not approved.');
+  try{
+   const response=await fetch(origin+'/api/integrations/ionad/redeem',{method:'POST',credentials:'omit',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({code}),cache:'no-store',redirect:'error'});
+   return response;
+  }catch(e){
+   last=e;
+   if(e?.message!=='Failed to fetch') throw e;
+  }
+ }
+ throw Error('Eòlas could not be reached at '+origins.join(' or ')+'. Reload the Ionad extension after the address change.');
+}
+async function fillOpenErsPage(){
+ if($('portal')?.value==='other') return false;
+ if(!globalThis.chrome?.tabs?.query||!globalThis.chrome?.scripting) return false;
+ const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+ if(!tab?.id||!/^https:\/\/etrade\.ers\.com\//.test(tab.url||'')) return false;
+ await fillPage(false);
+ return true;
+}
 async function retrieveQuote() {
  const code=$('ionadCode').value.trim(); const url=apiBase();
  if(!code) return status('Paste the quotation code generated in Eòlas.',true);
  if(!allowedBase(url)) return status('The installed Eòlas address is not valid.',true);
  if(!/^[A-Za-z0-9]{30,80}$/.test(code)) return status('That Ionad code is not valid or has expired.',true);
  if(!globalThis.chrome?.permissions||!globalThis.chrome?.storage) return status('Open this page from the installed Ionad extension.',true);
- const endpoint=new URL(url).origin+'/api/integrations/ionad/redeem';
  $('retrieveBtn').disabled=true; $('retrieveBtn').textContent='Retrieving…'; status('Retrieving the quotation…');
  try {
-  const allowed=await chrome.permissions.request({origins:[new URL(url).origin+'/*']});
-  if(!allowed) throw Error('Browser access to Eòlas was not approved.');
-  const response=await fetch(endpoint,{method:'POST',credentials:'omit',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({code}),cache:'no-store',redirect:'error'});
+  const response=await redeemCode(code,url);
   if(response.status===404) throw Error('That Ionad code is not valid, has expired, or has already been used.');
   if(!response.ok) throw Error('Eòlas returned HTTP '+response.status+'.');
   const contentType=response.headers.get('content-type')||'';
@@ -151,8 +178,9 @@ async function retrieveQuote() {
   const reference=get(json,'quoteReference')||get(json.quote,'quoteReference')||'';
   await saveQuote(json,reference,'Eòlas');
   $('ionadCode').value='';
-  status('Quotation retrieved. Review it, then fill the current Ionad page yourself.');
- }catch(e){status(e.message||'The quotation could not be retrieved.',true);} finally {$('retrieveBtn').disabled=false; $('retrieveBtn').textContent='Retrieve quotation';}
+  const filled=await fillOpenErsPage();
+  if(!filled) status($('portal')?.value==='other'?'Quotation retrieved. Other insurer pages are not filled.':'Quotation retrieved. Open https://etrade.ers.com/, then fill the current ERS page.');
+ }catch(e){status(e.message||'The quotation could not be retrieved.',true);} finally {$('retrieveBtn').disabled=false; portalLabel();}
 }
 $('retrieveBtn')?.addEventListener('click', retrieveQuote);
 $('toggleCode')?.addEventListener('click', ()=>{
@@ -186,14 +214,25 @@ async function fillPage(replace){
   const {carQuote}=await chrome.storage.session.get('carQuote');if(!carQuote)throw Error('Retrieve a quote or load JSON first.');
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
   if(!tab?.id||!/^https?:/.test(tab.url||''))throw Error('Open an approved quotation webpage first.');
+  const portal=$('portal')?.value==='other'?'other':'ers';
+  if(portal==='ers' && tab.url && !/^https:\/\/etrade\.ers\.com\//.test(tab.url)) throw Error('Open https://etrade.ers.com/ and choose Fill again.');
   await chrome.scripting.executeScript({target:{tabId:tab.id},files:['content.js']});
-  const result=await chrome.tabs.sendMessage(tab.id,{type:'IONAD_CAR_FILL_PAGE',quote:carQuote,replace:replace===true});
+  const result=await chrome.tabs.sendMessage(tab.id,{type:'IONAD_CAR_FILL_PAGE',quote:carQuote,replace:replace===true,portal});
   if(result?.error)throw Error(result.error);
   $('summary').textContent=summarise(result);
   $('replaceBtn').hidden=!(result.conflicts||[]).length;
   status('Review every answer before continuing. Nothing is submitted.');
  }catch(e){status(e.message||String(e),true);}finally{btn.disabled=false;}
 }
+function portalLabel(){
+ const ers=$('portal')?.value!=='other';
+ if($('fillBtn')){
+  $('fillBtn').textContent=ers?'Fill current ERS page':'Other insurer is not available';
+  if($('fillBtn').dataset?.loaded==='0'||!ers) $('fillBtn').disabled=true;
+ }
+ if($('retrieveBtn')) $('retrieveBtn').textContent=ers?'Retrieve and fill ERS':'Retrieve quotation';
+}
+$('portal')?.addEventListener('change', portalLabel);
 $('fillBtn')?.addEventListener('click',()=>fillPage(false));
 $('replaceBtn')?.addEventListener('click',()=>fillPage(true));
 (async()=>{
@@ -202,5 +241,6 @@ $('replaceBtn')?.addEventListener('click',()=>fillPage(true));
   const {eolasApiBase}=await chrome.storage.local.get('eolasApiBase');
   if(eolasApiBase) $('apiUrl').value=eolasApiBase;
  }
+ portalLabel();
  await updateLoaded();
 })();

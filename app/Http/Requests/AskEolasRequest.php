@@ -19,6 +19,10 @@ class AskEolasRequest extends FormRequest
         return [
             'prompt' => ['required', 'string', 'max:2000'],
             'customer_id' => ['nullable', 'ulid'],
+            'quotation_id' => ['nullable', 'ulid'],
+            'policy_id' => ['nullable', 'ulid'],
+            'claim_id' => ['nullable', 'ulid'],
+            'task_id' => ['nullable', 'ulid'],
             'assistant' => ['nullable', 'string', 'max:40'],
         ];
     }

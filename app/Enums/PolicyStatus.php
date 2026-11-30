@@ -6,6 +6,7 @@ enum PolicyStatus: string
 {
     case Pending = 'pending';
     case Live = 'live';
+    case Simulated = 'simulated';
     case Lapsed = 'lapsed';
     case Cancelled = 'cancelled';
 
@@ -14,6 +15,7 @@ enum PolicyStatus: string
         return match ($this) {
             self::Pending => 'Pending',
             self::Live => 'Live',
+            self::Simulated => 'Active',
             self::Lapsed => 'Lapsed',
             self::Cancelled => 'Cancelled',
         };

@@ -9,8 +9,10 @@ use App\Models\Quotation;
 use App\Services\Ai\AiChatClient;
 use App\Services\Ai\AiConnectionProbe;
 use App\Services\Ai\AiTransmissionPolicy;
+use App\Services\Ai\Copilot;
 use App\Services\Ai\OperationalBrief;
 use App\Services\Ai\QuotationCoachingPacket;
+use App\Services\Underwriting\InsurerResponseExtractor;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
@@ -30,6 +32,8 @@ class AiConfigurationController extends Controller
             'packets' => [
                 'real_quotation_coaching' => QuotationCoachingPacket::fields(),
                 'operational_brief' => OperationalBrief::fields(),
+                'insurer_response_extraction' => InsurerResponseExtractor::FIELDS,
+                'copilot_quotation_assistance' => Copilot::fields(),
             ],
             'excluded' => AiTransmissionPolicy::EXCLUDED,
             'fictional' => Quotation::query()
@@ -94,7 +98,12 @@ class AiConfigurationController extends Controller
             'occurred_at' => now(),
         ]);
 
-        $label = $validated['category'] === 'real_quotation_coaching' ? 'Real quotation coaching' : 'Operational briefings';
+        $label = match ($validated['category']) {
+            'real_quotation_coaching' => 'Real quotation coaching',
+            'insurer_response_extraction' => 'Insurer response extraction',
+            'copilot_quotation_assistance' => 'Quotation assistance',
+            default => 'Operational briefings',
+        };
 
         return redirect()
             ->route('settings.ai')

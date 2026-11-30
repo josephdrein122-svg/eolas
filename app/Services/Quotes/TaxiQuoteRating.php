@@ -4,6 +4,7 @@ namespace App\Services\Quotes;
 
 use App\Enums\InsurerOutcome;
 use App\Enums\QuoteStatus;
+use App\Integrations\Nvt\NvtAnswerTranslator;
 use App\Integrations\Nvt\NvtClient;
 use App\Models\Insurer;
 use App\Models\Quotation;
@@ -20,6 +21,7 @@ class TaxiQuoteRating
 {
     public function __construct(
         private NvtClient $nvt,
+        private NvtAnswerTranslator $translator,
         private ActivityRecorder $activity,
         private RatingReadiness $readiness,
     ) {}
@@ -135,6 +137,10 @@ class TaxiQuoteRating
 
         $customer = $quotation->customer;
 
+        if (filled($customer?->title)) {
+            $answers['title'] = $customer->title;
+        }
+
         foreach ([
             'first_name' => $customer?->first_name,
             'last_name' => $customer?->last_name,
@@ -149,7 +155,7 @@ class TaxiQuoteRating
 
         $answers['quote_reference'] = $quotation->reference;
 
-        return $answers;
+        return $this->translator->prepare($answers);
     }
 
     /**
@@ -192,6 +198,8 @@ class TaxiQuoteRating
                 'scheme' => $quote['scheme'] ?? null,
                 'provider_status' => $quote['provider_status'] ?? null,
                 'instructions' => $quote['instructions'] ?? null,
+                'source' => is_array($quote['source'] ?? null) && $quote['source'] !== [] ? $quote['source'] : null,
+                'extra' => is_array($quote['extra'] ?? null) && $quote['extra'] !== [] ? $quote['extra'] : null,
             ], fn (mixed $value): bool => $value !== null && $value !== ''),
         ]);
     }

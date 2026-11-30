@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Role;
 use App\Models\Task;
 use App\Models\User;
+use App\Notifications\StaffNotification;
 use Database\Seeders\AccessCatalogueSeeder;
 use Database\Seeders\InsuranceCatalogueSeeder;
 use Database\Seeders\OrganisationSeeder;
@@ -101,6 +102,48 @@ class TaskNotificationTest extends TestCase
 
         $outsider = $this->staff('sales-agent', Brand::query()->where('code', 'G2I')->firstOrFail());
         $this->actingAs($outsider)->get(route('tasks.show', $task))->assertNotFound();
+    }
+
+    public function test_opening_a_notification_follows_the_task_when_the_saved_address_uses_another_port(): void
+    {
+        $riviera = Brand::query()->where('code', 'RIV')->firstOrFail();
+        $allSport = Brand::query()->where('code', 'HBR')->firstOrFail();
+        $author = $this->staff('sales-agent', $riviera);
+        $assignee = $this->staff('sales-agent', $riviera);
+        $assignee->brands()->attach($allSport->id);
+        $assignee->forceFill(['current_brand_id' => $allSport->id])->save();
+        $customer = Customer::query()->create([
+            'brand_id' => $riviera->id,
+            'legal_entity_id' => $riviera->legal_entity_id,
+            'type' => 'individual',
+            'reference' => 'CUS-TASK-0002',
+            'status' => 'active',
+            'display_name' => 'Port Customer',
+            'email' => 'port.customer@example.com',
+        ]);
+
+        $this->actingAs($author)->withSession(['brand_id' => $riviera->id])->post(route('tasks.store'), [
+            'title' => 'Call about the saved notification',
+            'priority' => 'normal',
+            'customer_id' => $customer->id,
+            'assigned_user_id' => $assignee->id,
+        ])->assertRedirect();
+
+        $task = Task::query()->where('title', 'Call about the saved notification')->firstOrFail();
+        $notification = $assignee->notifications()->firstOrFail();
+        $notification->forceFill([
+            'data' => [...$notification->data, 'url' => 'http://localhost:8000/tasks/'.$task->id],
+        ])->save();
+
+        $this->actingAs($assignee)->withSession(['brand_id' => $allSport->id])
+            ->get(route('notifications.open', $notification->id))
+            ->assertRedirect(route('tasks.show', $task))
+            ->assertSessionHas('brand_id', $riviera->id);
+
+        $assignee->notify(new StaffNotification('Outside link', 'This address is not in Eolas.', 'https://example.test/steal'));
+
+        $this->actingAs($assignee)->get(route('notifications.open', $assignee->unreadNotifications()->firstOrFail()->id))
+            ->assertRedirect(route('notifications.index'));
     }
 
     private function staff(string $role, Brand $brand): User

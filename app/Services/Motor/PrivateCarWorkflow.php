@@ -4,6 +4,7 @@ namespace App\Services\Motor;
 
 use App\Models\Brand;
 use App\Models\Quotation;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * All Sport keeps the specialist underwriter panel. Got 2 Insure sells online.
@@ -20,10 +21,16 @@ class PrivateCarWorkflow
             return $this->modes[$brand->id];
         }
 
-        $setting = $brand->settings()->where('key', 'private_car_workflow')->first();
-        $mode = is_array($setting?->value) ? (string) ($setting->value['mode'] ?? '') : '';
+        return $this->modes[$brand->id] = Cache::remember(
+            'private-car.workflow.'.$brand->id,
+            now()->addMinutes(10),
+            function () use ($brand): string {
+                $setting = $brand->settings()->where('key', 'private_car_workflow')->first();
+                $mode = is_array($setting?->value) ? (string) ($setting->value['mode'] ?? '') : '';
 
-        return $this->modes[$brand->id] = $mode === 'online' ? 'online' : 'underwriter_panel';
+                return $mode === 'online' ? 'online' : 'underwriter_panel';
+            },
+        );
     }
 
     public function usesUnderwriterPanel(Quotation $quotation): bool

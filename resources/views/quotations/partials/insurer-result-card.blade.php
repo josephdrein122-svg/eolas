@@ -5,6 +5,7 @@
     $offered = $quoted && \App\Services\Quotes\OfferedMotorQuote::allows($result);
     $selected = $offered && (($quoteSelection->insurer_quote_option_id ?? null) === $result->id);
     $highlight = filled($result->cover_type) ? $result->cover_type : null;
+    $shown = (isset($customerPrices) ? $customerPrices : app(\App\Services\Commercial\QuotedCustomerPrice::class))->display($result);
 @endphp
 <article
     @class(['insurer-card', 'is-recommended' => ! empty($recommended), 'is-quoted' => $quoted, 'is-selected' => $selected, 'is-muted' => ! $quoted])
@@ -12,7 +13,7 @@
     data-status="{{ $result->outcome?->value }}"
     data-insurer="{{ $insurerName }}"
     data-scheme="{{ $schemeName }}"
-    data-premium="{{ $quoted ? $result->total : '' }}"
+    data-premium="{{ $quoted ? $shown['amount'] : '' }}"
     data-excess="{{ $result->excess }}"
     data-cover="{{ $result->cover_type }}"
     data-reference="{{ $result->external_reference }}"
@@ -31,10 +32,29 @@
             @endif
         </div>
         <div class="insurer-price">
-            <p class="insurer-premium">{{ $quoted ? money($result->total) : '—' }}</p>
-            @if ($quoted)
+            @if ($quoted && ($shown['price']['pending_approval'] ?? false) === true && filled($shown['price']['proposed_price'] ?? null))
+                <p class="insurer-premium">{{ money($shown['price']['proposed_price']) }} — Proposed</p>
+                <p class="hint">Standard approved customer price {{ money($shown['price']['standard_total'] ?? $shown['amount']) }}</p>
+            @else
+                <p class="insurer-premium">{{ $quoted ? money($shown['amount']) : '—' }}</p>
+            @endif
+            @if ($quoted && ($shown['applied'] || filled($shown['price']['fee_label'] ?? null)))
+                <p class="price-original">Insurer price {{ money($shown['original']) }}</p>
+                @if (filled($shown['label']))
+                    <p class="price-adjustment">{{ $shown['label'] }}</p>
+                @endif
+                @if (filled($shown['price']['fee_label'] ?? null) && ! str_contains((string) $shown['label'], (string) $shown['price']['fee_label']))
+                    <p class="price-adjustment">{{ $shown['price']['fee_label'] }}</p>
+                @endif
+            @elseif ($quoted)
                 <p>Annual premium</p>
             @endif
+            @include('quotations.partials.aggregator-movement')
+            @foreach ($shown['price']['rule_badges'] ?? [] as $badge)
+                @if ($badge !== $shown['label'])
+                    <p class="price-adjustment">{{ $badge }}</p>
+                @endif
+            @endforeach
         </div>
         <div class="insurer-finance">
             <p>{{ $result->excess !== null ? money($result->excess) : 'Not returned' }}</p>
@@ -46,8 +66,19 @@
                 <p>Cover returned by the insurer</p>
             </div>
         @endif
+        @if ($quoted && auth()->user()?->hasPermission('quotes.create'))
+            <div class="insurer-fee">
+                @include('quotations.partials.fee-adjustment')
+            </div>
+        @endif
         <div class="insurer-actions">
-            @if ($offered && ! empty($selectable) && auth()->user()?->hasPermission('quotes.create'))
+            @if (($shown['excluded'] ?? false) === true)
+                <p class="insurer-badge">Not offered by this brokerage</p>
+                <p class="hint">{{ $shown['price']['exclusion_reason'] ?? 'A brokerage exclusion applies.' }} This is not an insurer decline.</p>
+            @elseif (($shown['price']['selection_blocked'] ?? false) === true)
+                <p class="insurer-badge">Manager referral required</p>
+                <p class="hint">{{ $shown['price']['referral_reason'] ?? 'This offer needs a manager referral.' }}</p>
+            @elseif ($offered && ! empty($selectable) && auth()->user()?->hasPermission('quotes.create') && (app(\App\Services\Sales\SalesDesk::class)->for(auth()->user(), $quotation)['can_authorise'] ?? false))
                 @if ($selected)
                     <button class="btn btn-primary" type="button" disabled>Selected</button>
                     <form method="post" action="{{ route('quotations.clear-quote', $quotation) }}">
@@ -68,6 +99,7 @@
                 <summary>View details</summary>
                 <div class="insurer-detail-panel">
                     @include('quotations.partials.insurer-result-row')
+                    @include('quotations.partials.sales-actions')
                 </div>
             </details>
         </div>

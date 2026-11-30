@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-    <header class="page-header"><div><h1>New task</h1></div></header>
+    <header class="page-header"><div><h1>New task <x-info-tip>The task is created for the brand you are working in.</x-info-tip></h1></div></header>
     <form class="card card-pad" method="post" action="{{ route('tasks.store') }}">
         @csrf
         <div class="field"><label for="title">Title</label><input id="title" name="title" value="{{ old('title') }}" required></div>

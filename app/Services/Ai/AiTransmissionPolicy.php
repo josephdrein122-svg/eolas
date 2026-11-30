@@ -20,7 +20,7 @@ class AiTransmissionPolicy
         'Vehicle registrations, licence numbers and other reference numbers that identify a person',
         'Quotation references and policy numbers',
         'Free-text notes, customer messages and the words of the objection',
-        'Raw insurer or underwriter reply text, including conditions, exclusions and correspondence',
+        'Raw insurer or underwriter reply text stays out of every packet except an administrator-approved insurer response extraction. Names, contact details, addresses and the Eòlas quotation reference are still removed',
     ];
 
     /**
@@ -31,6 +31,8 @@ class AiTransmissionPolicy
     public const PREPARED = [
         'real_quotation_coaching' => 'A de-identified quotation summary for the Sales Coach. Names, contact details, addresses and dates of birth are excluded.',
         'operational_brief' => 'Permission-scoped business counts for Ask Eòlas. Customer names and contact details are excluded.',
+        'insurer_response_extraction' => 'Commercial terms from a matched insurer reply. Names, contact details, addresses and the Eòlas quotation reference are removed before anything is sent.',
+        'copilot_quotation_assistance' => 'A minimised summary of the quotation open on screen. Names, contact details, addresses, payment details, references and free-text notes are excluded. Figures are the stored amounts.',
     ];
 
     public function keyStored(): bool
@@ -138,6 +140,17 @@ class AiTransmissionPolicy
         $transmit = (string) config('eolas_ai.transmit');
 
         return in_array($transmit, ['synthetic', 'aggregates'], true) && $this->allows('operational_brief');
+    }
+
+    public function mayExtractInsurerResponse(): bool
+    {
+        return in_array((string) config('eolas_ai.transmit'), ['synthetic', 'aggregates'], true)
+            && $this->allows('insurer_response_extraction');
+    }
+
+    public function extractionRequirement(): string
+    {
+        return 'Insurer response extraction needs an approved Eòlas AI provider. Enable the provider, approve it, allow this broker, and approve the insurer response extraction category. No quotation figures have been created.';
     }
 
     public function mayCallProvider(): bool

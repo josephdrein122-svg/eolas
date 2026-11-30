@@ -14,8 +14,22 @@
     $internal = ['colour', 'wheel_plan', 'abi_code'];
     $answerFor = function (string $name) use ($answers): string {
         $value = old($name, $answers[$name] ?? '');
+        $value = is_scalar($value) ? (string) $value : '';
 
-        return is_scalar($value) ? (string) $value : '';
+        if ($name !== 'abi_code') {
+            return $value;
+        }
+
+        $saved = trim($value);
+
+        if ($saved !== '' && preg_match('/^0+$/', $saved) !== 1) {
+            return $saved;
+        }
+
+        $snapshot = json_decode((string) ($answers['vehicle_lookup_snapshot'] ?? ''), true);
+        $fromSnapshot = is_array($snapshot) ? trim((string) ($snapshot['abi_code'] ?? $snapshot['nvt_abi_code'] ?? '')) : '';
+
+        return $fromSnapshot !== '' && preg_match('/^0+$/', $fromSnapshot) !== 1 ? $fromSnapshot : '';
     };
 @endphp
 
@@ -50,7 +64,7 @@
                 </x-quote.question>
 
                 <x-quote.question id="confirm" title="Is this your taxi?" hint="Check the details we found. You can enter them yourself if this is not the right vehicle.">
-                    <article class="vehicle-confirm" data-vehicle-card hidden>
+                        <article class="vehicle-confirm" data-vehicle-card data-vehicle-technical="1" hidden>
                         <p class="plate plate-display" data-vehicle-card-registration></p>
                         <h2 data-vehicle-card-title></h2>
                         <dl class="vehicle-facts" data-vehicle-card-details></dl>

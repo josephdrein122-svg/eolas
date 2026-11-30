@@ -78,7 +78,9 @@ class InternalNewQuoteTest extends TestCase
         $this->actingAs($agent)->get(route('quotations.show', $quotation))
             ->assertOk()
             ->assertSee('Robin Caller')
-            ->assertSee('Missing underwriting information')
+            ->assertSee('Edit risk')
+            ->assertSee('step=customer', false)
+            ->assertDontSee('Missing underwriting information')
             ->assertSee('Vehicle')
             ->assertSee('Quote history');
 

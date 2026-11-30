@@ -1306,9 +1306,9 @@ XML);
         $page = $this->actingAs($administrator)
             ->get(route('integrations.hosted-quotes'))
             ->assertOk()
-            ->assertSee('Not ready for authorised UAT getQuote')
+            ->assertSee('Not ready to request a quotation')
             ->assertSee('Motor rating activation')
-            ->assertSee('Diagnostic UAT')
+            ->assertSee('Open GI')
             ->assertDontSee('REQ-RIV')
             ->assertDontSee('HBR-REF');
 

@@ -90,8 +90,7 @@ class PolicyRecordTest extends TestCase
         $this->actingAs($alex)
             ->get(route('policies.show', $policy))
             ->assertOk()
-            ->assertSee('Demonstration policy')
-            ->assertSee('No live insurer, Open GI, payment or cancellation has been triggered.')
+            ->assertSee('The policy number is the record held here.')
             ->assertSee($customer->display_name)
             ->assertSee('£1,170.00');
 

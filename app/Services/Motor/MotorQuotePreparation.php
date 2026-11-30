@@ -110,7 +110,7 @@ class MotorQuotePreparation
                 ? ($this->settings->liveQuoteSubmissionAuthorised()
                     ? 'A Live getQuote is authorised for a genuine customer quotation.'
                     : 'Live Open GI is configured. A Live getQuote has not been authorised, so no quotation is sent.')
-                : 'Diagnostic UAT rating is available to an authorised administrator in development. Live rating uses the Live service and a separate submission flag.'],
+                : 'Open GI rating is available to an authorised administrator. Live rating uses the Live service and a separate submission flag.'],
         ];
     }
 }

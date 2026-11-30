@@ -13,6 +13,7 @@ use App\Models\Quotation;
 use App\Models\Scheme;
 use App\Services\ActivityRecorder;
 use App\Services\ReferenceGenerator;
+use App\Services\Sales\CustomerOfferGate;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,8 @@ class InsurancePolicyService
     public function __construct(
         private ReferenceGenerator $references,
         private ActivityRecorder $activity,
+        private AllSportNewBusinessDocuments $saleDocuments,
+        private CustomerOfferGate $offers,
     ) {}
 
     /**
@@ -30,6 +33,10 @@ class InsurancePolicyService
      */
     public function create(array $data, ?Quotation $quotation = null): InsurancePolicy
     {
+        if ($quotation instanceof Quotation) {
+            $this->offers->assertSettled($quotation);
+        }
+
         $customer = $quotation?->customer ?? Customer::query()->find($data['customer_id'] ?? null);
         if (! $customer instanceof Customer) {
             throw ValidationException::withMessages([
@@ -178,6 +185,8 @@ class InsurancePolicyService
                     'insurer_issued' => false,
                     'status' => $status->value,
                 ]);
+
+            $this->saleDocuments->request($policy);
 
             return $policy;
         });

@@ -185,8 +185,81 @@
   });
   return result;
  }
+ function blankResult(page){return {page,filled:[],matching:[],noAnswer:[],unverified:[],review:[],missing:[],hidden:[],optionNotFound:[],mismatch:[],unsupported:[],conflicts:[]};}
+ function processOther(){
+  const result=blankResult('Other insurer');
+  result.review.push('Other insurer autofill is not available. Choose ERS and open https://etrade.ers.com/.');
+  return result;
+ }
+ function ersSection(label){
+  let node=label;
+  while(node){
+   let prev=node.previousElementSibling;
+   while(prev){
+    const heading=prev.classList?.contains('nzade-b')?prev:prev.querySelector?.('.nzade-b');
+    const text=(heading?.textContent||'').trim();
+    if(text) return text;
+    prev=prev.previousElementSibling;
+   }
+   node=node.parentElement;
+  }
+  return '';
+ }
+ function ersInput(label){
+  const box=label.closest?.('.nzap-b')||label.parentElement;
+  return box?.querySelector?.('input,textarea,select')||null;
+ }
+ function ersValue(input,value){
+  const type=(input.type||'').toLowerCase();
+  if(type==='date'){const parts=dateParts(value); if(parts?.year&&parts.month&&parts.day) return `${parts.year}-${parts.month}-${parts.day}`;}
+  if(type==='number') return String(value).replace(/[^\d]/g,'');
+  return String(value);
+ }
+ function processErs(quote,replace){
+  const result=blankResult('ERS');
+  const host=location.hostname||'';
+  if(host && host!=='etrade.ers.com'){
+   result.unsupported.push('Open https://etrade.ers.com/ before filling. This page was not changed.');
+   return result;
+  }
+  const wanted=(Array.isArray(quote?.ers?.fields)?quote.ers.fields:[]).filter(field=>field&&field.label&&field.value!==undefined&&field.value!==null&&field.value!=='');
+  const labels=[...document.querySelectorAll('.nzap-f')];
+  const used=new Set();
+  for(const label of labels){
+   const name=(label.textContent||'').trim();
+   const section=ersSection(label);
+   const input=ersInput(label);
+   if(!name||!input) continue;
+   const index=wanted.findIndex((field,position)=>!used.has(position)&&normalize(field.label)===normalize(name)&&( !field.section || normalize(field.section)===normalize(section)));
+   if(index===-1) continue;
+   const match=wanted[index];
+   used.add(index);
+   if(!visible(input)){result.hidden.push(`${name}: available but currently hidden`); continue;}
+   const next=ersValue(input,match.value);
+   const current=String(input.value||'').trim();
+   if(current && normalize(current)===normalize(next)){result.matching.push(name); continue;}
+   if(current && !replace){result.conflicts.push({name,current:current.slice(0,40),next:String(next).slice(0,40)}); continue;}
+   const proto=input.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:input.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;
+   const setter=Object.getOwnPropertyDescriptor(proto,'value')?.set;
+   if(setter) setter.call(input,next); else input.value=next;
+   sendEvents(input);
+   result.filled.push(name);
+  }
+  for(const item of Array.isArray(quote.manual)?quote.manual:[]){
+   if(!item||!item.field) continue;
+   const line=`${item.field}: ${item.source?item.source+' — ':''}${item.reason||'mapping not verified'}`;
+   if(item.status==='unanswered') result.noAnswer.push(line);
+   else if(item.status==='mismatch') result.mismatch.push(line);
+   else if(item.status==='review') result.review.push(line);
+   else result.unverified.push(line);
+  }
+  return result;
+ }
  chrome.runtime.onMessage.addListener((message,sender,respond)=>{
   if(message?.type!=='IONAD_CAR_FILL_PAGE')return;
-  try{respond(process(message.quote||{},message.replace===true));}catch(e){respond({error:e.message||String(e)});}
+  try{
+   const portal=message.portal==='other'?'other':'ers';
+   respond(portal==='ers'?processErs(message.quote||{},message.replace===true):processOther());
+  }catch(e){respond({error:e.message||String(e)});}
  });
 })();

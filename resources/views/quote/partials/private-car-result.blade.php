@@ -1,6 +1,6 @@
 <section class="card card-pad">
     <p class="journey-kicker">{{ $quotation?->brand?->name ?? 'Got 2 Insure' }}</p>
-    <h1>What happens next</h1>
+    <h1>What happens next <x-info-tip>This page records the next step. Cover starts when the policy is issued.</x-info-tip></h1>
     <p>Reference {{ $quotation?->reference }}.</p>
     @php
         $priced = ($quotation?->latestVersion?->options ?? collect())->filter(

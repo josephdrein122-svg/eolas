@@ -94,7 +94,7 @@ class OperationalBrief
 
         if (is_array($packet['commercial'] ?? null)) {
             $commercial = $packet['commercial'];
-            $lines[] = 'Quotations excluding demonstration records: '.(int) ($commercial['quotations'] ?? 0).'.';
+            $lines[] = 'Quotations in the live book: '.(int) ($commercial['quotations'] ?? 0).'.';
             $lines[] = 'Converted: '.(int) ($commercial['converted'] ?? 0).' of '.(int) ($commercial['completed'] ?? 0).' completed quotations.';
             $lines[] = $commercial['quote_to_sale'] === null
                 ? 'The conversion percentage is withheld because fewer than five completed quotations are stored.'

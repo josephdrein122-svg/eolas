@@ -145,7 +145,7 @@ class MotorDiagnosticQuote
         }
 
         if (! $liveQuote && ! $this->settings->uatDiagnosticRatingEnabled()) {
-            return ['called' => false, 'message' => 'Diagnostic UAT rating is not available in this environment. No request was sent.'];
+            return ['called' => false, 'message' => 'Open GI rating is not available in this environment. No request was sent.'];
         }
 
         $lock = Cache::lock('motor-diagnostic-quote-'.$version->id, 120);

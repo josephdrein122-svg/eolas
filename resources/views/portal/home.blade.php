@@ -2,7 +2,7 @@
 @section('content')
     <header class="page-header">
         <div>
-            <h1>Hello {{ $customer->display_name }}</h1>
+            <h1>Hello {{ $customer->display_name }} <x-info-tip>Policies and documents shared with you appear here.</x-info-tip></h1>
             <p>Your policies and documents are listed here.</p>
         </div>
     </header>

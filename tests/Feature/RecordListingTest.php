@@ -156,8 +156,12 @@ class RecordListingTest extends TestCase
         $page->assertOk()
             ->assertSee($quotation->reference.' — Robin Caller')
             ->assertSee('required details')
-            ->assertSee('Quotation details')
-            ->assertSee('aria-label="Complete"', false)
+            ->assertSee('Edit risk')
+            ->assertSee('Overview')
+            ->assertDontSee('Quotation details')
+            ->assertDontSee('External quotations — Aggregator')
+            ->assertDontSee('Send to Underwriter')
+            ->assertDontSee('Sporting profession')
             ->assertDontSee('Selected broker');
 
         $cover = $this->actingAs($agent)->get(route('quotations.show', ['quotation' => $quotation, 'section' => 'cover']));

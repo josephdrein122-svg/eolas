@@ -83,7 +83,8 @@ class QuoteSelectionHandoffTest extends TestCase
             ->assertOk()
             ->assertSee('ABC Insurance')
             ->assertSee('1,012.93')
-            ->assertSee('400.00')
+            ->assertSee('View ↗', false)
+            ->assertDontSee('400.00')
             ->assertSee('Quote selected');
 
         $this->actingAs($agent)->post(route('quotations.handoff', $quotation), [
@@ -106,10 +107,18 @@ class QuoteSelectionHandoffTest extends TestCase
         $this->actingAs($agent)->get(route('quotations.show', $quotation))
             ->assertOk()
             ->assertSee('ABC Insurance')
-            ->assertSee('Simulated transfer')
+            ->assertSee('Broker handoff')
+            ->assertSee('EXJX001')
+            ->assertSee('Broker Ref')
             ->assertSee('RIV-CBF2X0500')
-            ->assertSee('No Ionad code')
-            ->assertDontSee('Sent successfully to Open GI');
+            ->assertDontSee('No Ionad code is waiting')
+            ->assertDontSee('Sent successfully to Open GI')
+            ->assertDontSee('Provider transfer confirmed')
+            ->assertDontSee('@if', false)
+            ->assertDontSee('@else', false)
+            ->assertDontSee('@endif', false)
+            ->assertDontSee('endif', false)
+            ->assertDontSee('if ($quoteHandoff', false);
     }
 
     public function test_a_completed_risk_can_be_handed_off_without_selecting_an_insurer(): void
@@ -143,7 +152,7 @@ class QuoteSelectionHandoffTest extends TestCase
             ->assertOk()
             ->assertSee('Broker quotation required')
             ->assertSee('No insurer selected in Eòlas')
-            ->assertSee('Broker handoff simulated — no insurer selected');
+            ->assertSee('Broker handoff — no insurer selected');
 
         $this->actingAs($agent)->get(route('quotations.index'))
             ->assertOk()
@@ -183,6 +192,67 @@ class QuoteSelectionHandoffTest extends TestCase
             'option' => $declined->id,
         ])->assertSessionHasErrors('option');
         $this->assertSame(0, InsurerQuoteSelection::query()->count());
+    }
+
+    public function test_a_taxi_overview_can_change_the_stored_quote_from_the_insurer_list(): void
+    {
+        $brand = Brand::query()->where('code', 'RIV')->firstOrFail();
+        $agent = $this->staff('sales-agent', $brand);
+        $this->actingAs($agent)->post(route('quotations.new.store'), [
+            'product_id' => Product::query()->where('code', 'taxi')->firstOrFail()->id,
+            'first_name' => 'Joe',
+            'last_name' => 'Drein',
+            'email' => 'joe.drein@example.com',
+        ])->assertRedirect();
+        $quotation = Quotation::query()->where('source', 'agent')->latest('created_at')->firstOrFail();
+        $attempt = MotorQuoteAttempt::query()->create([
+            'quotation_id' => $quotation->id,
+            'quote_version_id' => $quotation->latestVersion->id,
+            'brand_id' => $brand->id,
+            'attempt_number' => 1,
+            'status' => 'quoted',
+            'risk_xml' => '<Risk><Person><Surname>Drein</Surname></Person></Risk>',
+        ]);
+        $selected = $quotation->latestVersion->options()->create([
+            'status' => QuoteStatus::Draft,
+            'outcome' => InsurerOutcome::Quoted,
+            'total' => '1136.16',
+            'excess' => '425.00',
+            'currency' => 'GBP',
+            'response_data' => [
+                'attempt_id' => $attempt->id,
+                'insurer_name' => 'Eridge',
+                'scheme' => 'EFCN',
+            ],
+        ]);
+        $alternative = $quotation->latestVersion->options()->create([
+            'status' => QuoteStatus::Draft,
+            'outcome' => InsurerOutcome::Quoted,
+            'total' => '1570.00',
+            'excess' => '500.00',
+            'currency' => 'GBP',
+            'response_data' => [
+                'attempt_id' => $attempt->id,
+                'insurer_name' => 'ERTi',
+                'scheme' => 'ERSN',
+            ],
+        ]);
+
+        $this->actingAs($agent)->post(route('quotations.select-quote', $quotation), [
+            'option' => $selected->id,
+        ])->assertRedirect();
+
+        $this->actingAs($agent)->get(route('quotations.show', $quotation))
+            ->assertOk()
+            ->assertSee('href="#insurer-quotations"', false);
+
+        $this->actingAs($agent)->get(route('quotations.panel', ['quotation' => $quotation, 'panel' => 'quotes']))
+            ->assertOk()
+            ->assertSee('id="insurer-quotations"', false)
+            ->assertSee('ERTi')
+            ->assertSee('name="option" value="'.$alternative->id.'"', false)
+            ->assertSee('Use this quote')
+            ->assertDontSee('name="option" value="'.$selected->id.'"', false);
     }
 
     public function test_the_simulation_stays_closed_when_the_configuration_is_off(): void

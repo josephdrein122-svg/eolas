@@ -1,7 +1,7 @@
 # Ionad Car Autofill Assistant v1.1
 
 ## New workflow
-1. Set the installed Eòlas address in `config.js` before loading the extension. Local development uses `http://127.0.0.1:8100`. A deployed installation uses its HTTPS Eòlas origin. Reload the unpacked extension after changing it.
+1. Set the installed Eòlas address in `config.js` before loading the extension. Local development uses `http://127.0.0.1:8101`. A deployed installation uses its HTTPS Eòlas origin. Reload the unpacked extension after changing it.
 2. Load the Chrome extension via `chrome://extensions` > Developer mode > Load unpacked.
 3. Log in to Eòlas as an authorised staff member and open the Private Car quotation. Click **Click to copy Ionad code**. That creates a separate short-lived code. It is not the quotation reference.
 4. Paste the code and click **Retrieve quotation** once. The agent does not enter an Eòlas address. The code works once. A developer address override is available only inside Developer settings.

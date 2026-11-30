@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions name="OpenInterchange" targetNamespace="www.opengi.co.uk" xmlns="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tns="www.opengi.co.uk" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <message name="processMessageRequest">
+    <part name="messageType" type="xsd:string"/>
+    <part name="branch" type="xsd:string"/>
+    <part name="marsReference" type="xsd:string"/>
+    <part name="bNumber" type="xsd:string"/>
+    <part name="licenceKey" type="xsd:string"/>
+    <part name="xmlSubmission" type="xsd:string"/>
+    <part name="timeout" type="xsd:string"/>
+  </message>
+  <message name="processMessageResponse">
+    <part name="return" type="xsd:string"/>
+  </message>
+  <portType name="OpenInterchangePort">
+    <operation name="processMessage">
+      <input message="tns:processMessageRequest"/>
+      <output message="tns:processMessageResponse"/>
+    </operation>
+  </portType>
+  <binding name="OpenInterchangeBinding" type="tns:OpenInterchangePort">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="processMessage">
+      <soap:operation soapAction="processMessage"/>
+    </operation>
+  </binding>
+  <service name="OpenInterchange">
+    <port name="OpenInterchangePort" binding="tns:OpenInterchangeBinding">
+      <soap:address location="http://127.0.0.1/OpenInterchange"/>
+    </port>
+  </service>
+</definitions>

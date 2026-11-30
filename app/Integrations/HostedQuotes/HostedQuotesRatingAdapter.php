@@ -27,7 +27,7 @@ class HostedQuotesRatingAdapter
             'Private Car is prepared for Open GI Hosted eQuotes Motor. Taxi product TX is not used.',
             $live
                 ? 'Live Open GI is the rating service for this broker. An authorised Get Quote sends the saved quotation. Saving and the XML preview do not.'
-                : 'Production Motor rating stays closed. Diagnostic UAT rating is separate, limited to an authorised administrator in development, and a blank SelectList is omitted.',
+                : 'Open GI rating stays closed until an authorised administrator requests it. A blank SelectList is omitted.',
         ];
 
         if ($this->settings->requestorId($brand) === '') {

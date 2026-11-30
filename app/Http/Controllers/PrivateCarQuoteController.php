@@ -7,6 +7,8 @@ use App\Models\Activity;
 use App\Models\Brand;
 use App\Models\Quotation;
 use App\Models\UnderwriterContact;
+use App\Models\User;
+use App\Services\Insurance\AllSportNewBusinessDocuments;
 use App\Services\Intelligence\VerifiedUnderwriterStatistics;
 use App\Services\Motor\MotorListOptions;
 use App\Services\Motor\MotorRiskCatalogue;
@@ -19,6 +21,7 @@ use App\Services\Quotes\PrivateCarContinuation;
 use App\Services\Quotes\PrivateCarInterventionQueue;
 use App\Services\Quotes\PrivateCarRequote;
 use App\Services\Rating\PrivateCarQuoteChannel;
+use App\Services\Underwriting\InsurerDocumentSelection;
 use App\Services\Underwriting\SubmissionEvidence;
 use App\Services\Underwriting\UnderwriterEmailDraft;
 use Illuminate\Http\RedirectResponse;
@@ -120,6 +123,17 @@ class PrivateCarQuoteController extends Controller
             'versions' => $quotation->versions()->reorder()->orderBy('version_number')->get(),
             'comparison' => $comparison->between($quotation),
             'market' => $market,
+            'quoteFiles' => $section === 'documents'
+                ? $quotation->documents()->with('uploader')->latest()->get()
+                : collect(),
+            'saleDocuments' => $section === 'documents'
+                ? app(AllSportNewBusinessDocuments::class)->present(
+                    $quotation->policy,
+                    request()->string('doc')->toString() ?: null,
+                    request()->string('state')->toString() ?: null,
+                    request()->string('q')->toString() ?: null,
+                )
+                : null,
         ]);
     }
 
@@ -191,5 +205,27 @@ class PrivateCarQuoteController extends Controller
         return redirect()
             ->route('quotations.show', ['quotation' => $quotation, 'section' => 'overview'])
             ->with('status', $result['reason']);
+    }
+
+    public function storeInsurerDocuments(Request $request, Quotation $quotation, InsurerDocumentSelection $selection): RedirectResponse
+    {
+        $this->authorize('view', $quotation);
+        abort_unless($request->user()?->hasPermission('quotes.create') === true, 403);
+        abort_unless($quotation->brand?->code === 'HBR' && $quotation->product?->code === 'private_car', 404);
+
+        $validated = $request->validate([
+            'document_ids' => ['required', 'array', 'min:1'],
+            'document_ids.*' => ['required', 'ulid'],
+        ], [
+            'document_ids.required' => 'Select at least one insurer document.',
+            'document_ids.min' => 'Select at least one insurer document.',
+        ]);
+        $user = $request->user();
+        abort_unless($user instanceof User, 403);
+        $documents = $selection->issue($quotation, $validated['document_ids'], $user);
+
+        return redirect()
+            ->route('quotations.show', ['quotation' => $quotation, 'section' => 'overview'])
+            ->with('status', $documents->count().' insurer '.($documents->count() === 1 ? 'document' : 'documents').' stored on this quotation. Nothing was emailed.');
     }
 }

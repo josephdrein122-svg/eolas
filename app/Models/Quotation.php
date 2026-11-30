@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'branch_id', 'reference', 'status', 'workflow_state', 'source', 'purchase_status', 'payment_status',
     'sales_channel', 'source_website', 'inception_date', 'expiry_date',
     'currency', 'created_by', 'updated_by', 'current_step', 'resume_token_hash', 'resume_expires_at',
+    'simulated_broker_reference', 'purchased_broker_reference', 'provider_broker_reference', 'provider_policy_reference', 'issued_policy_number',
 ])]
 class Quotation extends Model
 {
@@ -58,6 +60,11 @@ class Quotation extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function openGiTransfers(): HasMany
+    {
+        return $this->hasMany(OpenGiTransfer::class);
+    }
+
     public function productVersion(): BelongsTo
     {
         return $this->belongsTo(ProductVersion::class);
@@ -81,6 +88,26 @@ class Quotation extends Model
     public function underwriterSubmissions(): HasMany
     {
         return $this->hasMany(UnderwriterSubmission::class);
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
+    }
+
+    public function notes(): MorphMany
+    {
+        return $this->morphMany(FileNote::class, 'notable')->latest('recorded_at');
+    }
+
+    public function esignPacks(): HasMany
+    {
+        return $this->hasMany(ESignPack::class);
+    }
+
+    public function shortlistItems(): HasMany
+    {
+        return $this->hasMany(InsurerShortlistItem::class);
     }
 
     public function externalMarketQuotes(): HasMany
@@ -108,6 +135,21 @@ class Quotation extends Model
         return $this->hasOne(InsurerQuoteSelection::class)->whereNull('superseded_at')->latestOfMany('selected_at');
     }
 
+    public function lostReason(): HasOne
+    {
+        return $this->hasOne(QuotationLostReason::class);
+    }
+
+    public function recovery(): HasOne
+    {
+        return $this->hasOne(QuoteRecovery::class);
+    }
+
+    public function insurerQuoteConfirmation(): HasOne
+    {
+        return $this->hasOne(InsurerQuoteConfirmation::class);
+    }
+
     public function handoffs(): HasMany
     {
         return $this->hasMany(QuoteHandoff::class);
@@ -118,8 +160,26 @@ class Quotation extends Model
         return $this->hasOne(QuoteHandoff::class)->whereNull('superseded_at')->latestOfMany('occurred_at');
     }
 
+    public function simulatedPayments(): HasMany
+    {
+        return $this->hasMany(SimulatedPayment::class);
+    }
+
     public function workflowLabel(): string
     {
         return $this->workflow_state?->label() ?? $this->status->label();
+    }
+
+    public function operationalBrokerReference(): ?string
+    {
+        foreach (['purchased_broker_reference', 'provider_broker_reference', 'simulated_broker_reference'] as $column) {
+            $value = $this->getAttribute($column);
+
+            if (is_string($value) && $value !== '') {
+                return $value;
+            }
+        }
+
+        return null;
     }
 }

@@ -36,11 +36,11 @@ class InternalQuoteWriter
         private MotorRiskCatalogue $catalogue,
     ) {}
 
-    public function start(Customer $customer, Product $product): Quotation
+    public function start(Customer $customer, Product $product, bool $listedOnBrand = true): Quotation
     {
         $brand = $customer->brand;
 
-        if ($brand === null || ! $brand->products()->whereKey($product->id)->wherePivot('is_active', true)->exists()) {
+        if ($brand === null || ($listedOnBrand && ! $brand->products()->whereKey($product->id)->wherePivot('is_active', true)->exists())) {
             throw ValidationException::withMessages([
                 'product_id' => 'That product is not available for the selected broker.',
             ]);

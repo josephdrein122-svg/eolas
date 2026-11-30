@@ -7,7 +7,9 @@ use App\Models\AiCoachFeedback;
 use App\Models\AssistantKnowledge;
 use App\Models\Brand;
 use App\Models\BrandAssistant;
+use App\Models\MailboxMessage;
 use App\Services\Ai\AssistantDirectory;
+use App\Services\Underwriting\InsurerResponseExtractor;
 use App\Support\PageSize;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +30,43 @@ class AiHubController extends Controller
             'usage' => AiAuditEvent::query()->where('brand_id', $brand->id)->count(),
             'feedback' => AiCoachFeedback::query()->count(),
             'canManage' => auth()->user()->hasPermission('settings.manage'),
+            'canReread' => auth()->user()->hasPermission('integrations.manage'),
+            'replyExamples' => AssistantKnowledge::query()->where('assistant_key', 'insurer_response')->latest()->limit(8)->get(),
+            'replyMessages' => MailboxMessage::query()
+                ->whereIn('match_status', ['linked', 'manual'])
+                ->whereNotNull('quotation_id')
+                ->with(['quotation', 'responseExtraction', 'underwriterSubmission.organisation'])
+                ->latest('received_at')
+                ->limit(8)
+                ->get(),
         ]);
+    }
+
+    public function storeReplyExample(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->hasPermission('settings.manage'), 403);
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'body' => ['required', 'string', 'max:4000'],
+        ]);
+
+        if (InsurerResponseExtractor::containsPersonalData($validated['title']."\n".$validated['body'])) {
+            return back()->withErrors([
+                'body' => 'Remove email addresses, telephone numbers, postcodes and quotation references before saving an example.',
+            ])->withInput();
+        }
+
+        AssistantKnowledge::query()->create([
+            'brand_id' => $this->brand()->id,
+            'assistant_key' => 'insurer_response',
+            'title' => $validated['title'],
+            'body' => $validated['body'],
+            'source' => 'Insurer reply example',
+            'status' => 'draft',
+            'created_by' => $request->user()->id,
+        ]);
+
+        return back()->with('status', 'The example was saved as a draft. Approve it before the next insurer reply reading uses it. No model was trained.');
     }
 
     public function update(Request $request, string $key, AssistantDirectory $assistants): RedirectResponse
@@ -79,6 +117,7 @@ class AiHubController extends Controller
                 'updated_by' => $request->user()->id,
             ],
         );
+        $assistants->forget($brand);
 
         return back()->with('status', $validated['name'].' was saved for this broker. No model was contacted.');
     }

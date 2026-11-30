@@ -1,6 +1,6 @@
 @extends('layouts.portal')
 @section('content')
-    <h1>My policies</h1>
+    <h1>My policies <x-info-tip>A policy listed here is the record held for your account.</x-info-tip></h1>
     @if ($policies->isEmpty())
         <p class="empty-state">You have no policies to view.</p>
     @else

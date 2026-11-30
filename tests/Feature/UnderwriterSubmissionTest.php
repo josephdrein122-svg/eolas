@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Brand;
+use App\Models\InsurerQuoteSelection;
 use App\Models\Product;
 use App\Models\Quotation;
 use App\Models\Role;
@@ -107,8 +108,7 @@ class UnderwriterSubmissionTest extends TestCase
         $this->actingAs($agent)
             ->get(route('quotations.show', ['quotation' => $quotation, 'section' => 'submissions']))
             ->assertOk()
-            ->assertSee('demonstration data')
-            ->assertSee('Demonstration record');
+            ->assertSee('Do not send this quotation to an underwriter.');
 
         $this->actingAs($agent)->post(route('quotations.submissions.sent', [$quotation, $submission]), [
             'submitted_on' => now()->toDateString(),
@@ -316,6 +316,97 @@ class UnderwriterSubmissionTest extends TestCase
 
         Mail::assertNothingSent();
         Http::assertNothingSent();
+    }
+
+    public function test_a_recorded_direct_quote_can_be_selected_and_corrected(): void
+    {
+        Mail::fake();
+        $allSport = Brand::query()->where('code', 'HBR')->firstOrFail();
+        $agent = $this->staff('sales-agent', $allSport);
+        $this->actingAs($agent)->post(route('quotations.new.store'), [
+            'product_id' => Product::query()->where('code', 'private_car')->firstOrFail()->id,
+            'first_name' => 'Joe',
+            'last_name' => 'Direct',
+            'email' => 'joe.direct@example.com',
+        ])->assertRedirect();
+        $quotation = Quotation::query()->where('source', 'agent')->latest('created_at')->firstOrFail();
+        $this->completeRisk($agent, $quotation);
+        $contact = $this->contact($agent, 'ERS Direct');
+
+        $this->actingAs($agent)->post(route('quotations.submissions.store', $quotation), [
+            'contact_ids' => [$contact],
+        ])->assertRedirect();
+
+        $submission = $quotation->underwriterSubmissions()->firstOrFail();
+
+        $this->actingAs($agent)
+            ->post(route('quotations.submissions.select', [$quotation, $submission]))
+            ->assertSessionHasErrors('submission');
+
+        $this->actingAs($agent)->post(route('quotations.submissions.sent', [$quotation, $submission]), [
+            'submitted_on' => now()->toDateString(),
+        ])->assertRedirect();
+
+        $this->actingAs($agent)->post(route('quotations.submissions.responses', [$quotation, $submission]), [
+            'status' => 'quoted',
+            'insurer_name' => 'ERS',
+            'premium' => '600',
+            'compulsory_excess' => '250',
+            'voluntary_excess' => '0',
+        ])->assertRedirect();
+
+        $this->actingAs($agent)->get(route('quotations.show', $quotation))
+            ->assertOk()
+            ->assertSee('Use this quote');
+        $this->actingAs($agent)->get(route('quotations.panel', ['quotation' => $quotation, 'panel' => 'enquiries']))
+            ->assertOk()
+            ->assertSee('Edit recorded price');
+
+        $manager = $this->staff('product-manager', Brand::query()->where('code', 'HBR')->firstOrFail());
+        $this->actingAs($manager)
+            ->post(route('quotations.submissions.select', [$quotation, $submission]))
+            ->assertForbidden();
+
+        $riviera = $this->staff('sales-agent', Brand::query()->where('code', 'RIV')->firstOrFail());
+        $this->actingAs($riviera)
+            ->post(route('quotations.submissions.select', [$quotation, $submission]))
+            ->assertNotFound();
+
+        $this->actingAs($agent)
+            ->post(route('quotations.submissions.select', [$quotation, $submission]))
+            ->assertRedirect(route('quotations.show', $quotation));
+
+        $selection = InsurerQuoteSelection::query()->where('quotation_id', $quotation->id)->whereNull('superseded_at')->firstOrFail();
+        $this->assertSame('ERS', $selection->insurer_name);
+        $this->assertSame('600.00', $selection->annual_premium);
+        $this->assertNull($selection->insurer_quote_option_id);
+
+        $this->actingAs($agent)->get(route('quotations.show', $quotation))
+            ->assertSee('href="#insurer-quotations"', false)
+            ->assertSee('Recorded by the agent')
+            ->assertSee('Selected');
+
+        $response = UnderwriterResponse::query()->where('underwriter_submission_id', $submission->id)->firstOrFail();
+        $this->actingAs($agent)->put(route('quotations.submissions.responses.update', [$quotation, $submission, $response]), [
+            'premium' => '700',
+            'compulsory_excess' => '200',
+            'voluntary_excess' => '50',
+            'total_excess' => '250',
+            'editing' => $response->id,
+        ])->assertRedirect();
+
+        $this->assertSame('700.00', $response->fresh()->premium);
+        $this->assertSame('250.00', $response->fresh()->total_excess);
+        $this->assertSame('700.00', $selection->fresh()->annual_premium);
+        $this->assertSame('250.00', $selection->fresh()->excess);
+
+        $this->actingAs($agent)->put(route('quotations.submissions.responses.update', [$quotation, $submission, $response]), [
+            'premium' => '',
+        ])->assertSessionHasErrors('premium');
+
+        $this->actingAs($agent)->get(route('quotations.show', $quotation))
+            ->assertSee('£700.00')
+            ->assertSee('£250.00');
     }
 
     /**

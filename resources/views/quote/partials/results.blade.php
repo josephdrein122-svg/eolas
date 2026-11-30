@@ -8,7 +8,7 @@
     @if ($quotation?->reference)
         <p class="journey-kicker">Saved in Eòlas as {{ $quotation->reference }}</p>
     @endif
-    <div class="banner">{{ $quotation?->latestVersion?->proposal_data['rate_label'] ?? 'Demonstration rate. This is not an insurer quotation.' }} No payment will be taken and no cover will be issued.</div>
+    <div class="banner">{{ $quotation?->latestVersion?->proposal_data['rate_label'] ?? 'Indicative rate. This is not a confirmed insurer quotation.' }} No payment will be taken and no cover will be issued. <x-info-tip>The figure on this page is an indication until an insurer quotation is confirmed.</x-info-tip></div>
     @if (($quotation?->latestVersion?->proposal_data['reservation']['status'] ?? null) === 'callback_requested')
         <div class="banner" role="status">A callback has been requested. This quotation is reserved for an agent. It is not a bound insurance policy.</div>
     @endif
@@ -19,13 +19,24 @@
     @endphp
     @if (($product ?? null) === 'taxi' && is_array($results) && $results !== [])
         @php
-            $quoted = collect($results)->map(function ($result, $index) {
+            $customerPrices = app(\App\Services\Commercial\QuotedCustomerPrice::class);
+            $quoted = collect($results)->map(function ($result, $index) use ($customerPrices, $quotation) {
                 $result['index'] = $index;
+                $priced = $customerPrices->forStoredResult($quotation, is_array($result) ? $result : []);
+                $result['customer_total'] = $priced['customer_total'] ?? $result['premium'] ?? '0.00';
+                $result['insurer_premium'] = $priced['original_total'] ?? $result['premium'] ?? $result['customer_total'];
+                $result['adjustment_applied'] = ($priced['adjustment_applied'] ?? false) === true;
+                $result['adjustment_label'] = $priced['adjustment_label'] ?? null;
+                $result['excluded'] = ($priced['excluded'] ?? false) === true;
+                $result['referral'] = ($priced['referral'] ?? false) === true;
+                $result['selection_blocked'] = ($priced['selection_blocked'] ?? $result['referral']) === true;
+                $result['customer_review'] = ($priced['customer_review'] ?? false) === true || $result['selection_blocked'];
+                $result['badges'] = collect($priced['badges'] ?? [])->reject(fn ($badge) => str_contains((string) $badge, 'Manager referral'))->all();
 
                 return $result;
-            })->filter(fn ($result) => ($result['status'] ?? '') === 'quoted' && is_numeric($result['premium'] ?? null) && (float) $result['premium'] > 0)->values();
-            $quoted = request('sort') === 'high' ? $quoted->sortByDesc(fn ($result) => (float) $result['premium']) : $quoted->sortBy(fn ($result) => (float) $result['premium']);
-            $lowest = $quoted->min(fn ($result) => (float) $result['premium']);
+            })->filter(fn ($result) => ($result['status'] ?? '') === 'quoted' && is_numeric($result['premium'] ?? null) && (float) $result['premium'] > 0 && ($result['excluded'] ?? false) !== true)->values();
+            $quoted = request('sort') === 'high' ? $quoted->sortByDesc(fn ($result) => $result['customer_total']) : $quoted->sortBy(fn ($result) => $result['customer_total']);
+            $lowest = $quoted->min(fn ($result) => $result['customer_total']);
         @endphp
         <div class="compare-sort">
             <span>Sort by price</span>
@@ -34,7 +45,7 @@
         </div>
         @forelse ($quoted as $result)
             @php
-                $priced = (string) $result['premium'];
+                $priced = (string) ($result['customer_total'] ?? $result['premium']);
                 $plan = isset($terms) ? $terms->monthly($priced) : null;
             @endphp
             <article @class(['compare-row', 'is-lowest' => $quoted->count() > 1 && (float) $priced === (float) $lowest])>
@@ -45,12 +56,21 @@
                     <h2>{{ $result['insurer'] ?? 'Unknown insurer' }}</h2>
                     <p>{{ $result['scheme'] ?? 'Taxi insurance' }}</p>
                     @if ($demonstration)
-                        <p class="hint">Demonstration quotation</p>
+                        <p class="hint">Indicative quotation</p>
                     @endif
                 </div>
                 <div>
                     <strong>{{ money($priced) }}</strong>
                     <p>per year</p>
+                    @if (($result['adjustment_applied'] ?? false) === true)
+                        <p class="price-original">Insurer price {{ money((string) $result['insurer_premium']) }}</p>
+                        <p class="price-adjustment">{{ $result['adjustment_label'] }}</p>
+                    @endif
+                    @foreach ($result['badges'] ?? [] as $badge)
+                        @if ($badge !== ($result['adjustment_label'] ?? null))
+                            <p class="price-adjustment">{{ $badge }}</p>
+                        @endif
+                    @endforeach
                 </div>
                 <div>
                     @if ($plan)
@@ -71,7 +91,11 @@
                     <input type="hidden" name="company_website" value="" class="sr-only" tabindex="-1" autocomplete="off" aria-hidden="true">
                     <input type="hidden" name="direction" value="select">
                     <input type="hidden" name="result" value="{{ $result['index'] }}">
-                    <button class="btn btn-primary" type="submit">Select quote</button>
+                    @if (($result['customer_review'] ?? false) === true)
+                        <p class="hint">Your quotation needs a little more information. Our team will review it.</p>
+                    @else
+                        <button class="btn btn-primary" type="submit">Select quote</button>
+                    @endif
                 </form>
             </article>
         @empty
@@ -89,13 +113,18 @@
                 @foreach ($shown as $result)
                     @php $priced = ($result['status'] ?? '') === 'quoted' && is_numeric($result['premium'] ?? null) && (float) $result['premium'] > 0; @endphp
                     <article class="result-card">
-                        <p><span class="badge">{{ ucfirst($result['status'] ?? 'Result') }}</span> @if ($demonstration) Demonstration quotation @endif</p>
+                        <p><span class="badge">{{ ucfirst($result['status'] ?? 'Result') }}</span> @if ($demonstration) Indicative quotation @endif</p>
                         <h2>{{ $result['insurer'] ?? 'Unknown insurer' }}</h2>
                         @if (! empty($result['scheme']))
                             <p>{{ $result['scheme'] }}</p>
                         @endif
                         @if ($priced)
-                            <strong>{{ money($result['premium']) }}</strong>
+                            @php $panelPrice = $customerPrices->forStoredResult($quotation, $result); @endphp
+                            <strong>{{ money($panelPrice['customer_total'] ?? $result['premium'] ?? '0.00') }}</strong>
+                            @if (($panelPrice['adjustment_applied'] ?? false) === true)
+                                <p class="price-original">Insurer price {{ money($panelPrice['original_total'] ?? $panelPrice['customer_total'] ?? '0.00') }}</p>
+                                <p class="price-adjustment">{{ $panelPrice['adjustment_label'] ?? '' }}</p>
+                            @endif
                         @else
                             <strong class="result-outcome">{{ ucfirst(str_replace('_', ' ', (string) ($result['status'] ?? 'Result'))) }}</strong>
                         @endif
@@ -132,14 +161,14 @@
     @elseif ($options->isNotEmpty())
         @foreach ($options as $option)
             <article class="result-card">
-                <p><span class="badge">{{ $option->status->label() }}</span> Demonstration quotation</p>
+                <p><span class="badge">{{ $option->status->label() }}</span> Indicative quotation</p>
                 <h2>{{ $option->insurer->name }}</h2>
                 <p>{{ $definition['name'] }}</p>
                 <strong>{{ money($option->total) }}</strong>
                 @if ($option->excess)
                     <p>Excess {{ money($option->excess) }}</p>
                 @endif
-                <p class="hint">{{ $option->response_data['note'] ?? 'Demonstration result. This is not an insurer price.' }}</p>
+                <p class="hint">{{ $option->response_data['note'] ?? 'Indicative result. This is not a confirmed insurer price.' }}</p>
                 @if ($quotation?->expiry_date)
                     <p class="hint">Quote expiry {{ uk_date($quotation->expiry_date) }}</p>
                 @endif
@@ -147,7 +176,7 @@
         @endforeach
     @elseif ($quotation?->latestVersion?->total)
         <article class="result-card">
-            <p><span class="badge">Demonstration</span></p>
+            <p><span class="badge">Indicative</span></p>
             <h2>{{ $definition['name'] }}</h2>
             <strong>{{ money($quotation->latestVersion->total) }}</strong>
             <p>Net {{ money($quotation->latestVersion->net_premium) }}. IPT {{ money($quotation->latestVersion->ipt) }}. Commission {{ money($quotation->latestVersion->commission) }}. Fees {{ money($quotation->latestVersion->fees) }}.</p>
@@ -191,7 +220,7 @@
             </div>
         </form>
     @else
-        <p>Online purchase is not available in this phase. This demonstration quotation has been saved. No payment has been taken and no policy has been issued.</p>
+        <p>Online purchase is not available. This quotation has been saved. No payment has been taken and no policy has been issued.</p>
         <form method="post" action="{{ route('quote.resume.update', $token) }}">
             @csrf
             <input type="text" name="company_website" value="" class="sr-only" tabindex="-1" autocomplete="off" aria-hidden="true">

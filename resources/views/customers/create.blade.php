@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-    <header class="page-header"><div><h1>New customer</h1><p>The record is created for {{ $currentBrand->name }} and its legal entity only.</p></div></header>
+    <header class="page-header"><div><h1>New customer <x-info-tip>The customer is created for {{ $currentBrand->name }}.</x-info-tip></h1><p>Add a customer for {{ $currentBrand->name }}.</p></div></header>
     @if (session('duplicate_matches'))
         <div class="alert alert-warning">
             <strong>Possible duplicates were found. Nothing has been merged.</strong>

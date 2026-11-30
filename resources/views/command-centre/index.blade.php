@@ -2,8 +2,8 @@
 @section('content')
     <header class="page-header">
         <div>
-            <h1>Manager Command Centre</h1>
-            <p>Counts below are records stored in Eòlas for the selected brand. A quotation is not a written policy. Intelligence can read this configuration and cannot publish a change.</p>
+            <h1>Manager Command Centre <x-info-tip>Counts are the records stored for the selected brand. A quotation is not a written policy.</x-info-tip></h1>
+            <p>Management view for the selected brand.</p>
         </div>
     </header>
     <div class="manage-stack">

@@ -1,18 +1,9 @@
 @extends('layouts.auth')
 @section('content')
     <div class="auth-intro">
-        <h1>Log in to your account</h1>
+        <h1>Log in to your account <x-info-tip>Use the email and password issued for this brokerage.</x-info-tip></h1>
         <p>Please enter your details</p>
     </div>
-    @if (app()->environment('local'))
-        <div class="auth-demo">
-            <p>Local testing account</p>
-            <label for="demo-email">Email</label>
-            <input id="demo-email" readonly value="alex.morgan@eolas.test">
-            <label for="demo-password">Password</label>
-            <input id="demo-password" readonly value="{{ config('eolas.demo_password') }}">
-        </div>
-    @endif
     <form method="post" action="{{ route('login') }}">
         @csrf
         <div class="field">

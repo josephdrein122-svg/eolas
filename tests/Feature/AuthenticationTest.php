@@ -78,7 +78,7 @@ class AuthenticationTest extends TestCase
         $this->get('/login')
             ->assertOk()
             ->assertSee('alex.morgan@eolas.test')
-            ->assertSee('Local testing account')
+            ->assertDontSee('Local testing account')
             ->assertSee('value="'.config('eolas.demo_password').'"', false);
 
         $this->app['env'] = 'production';

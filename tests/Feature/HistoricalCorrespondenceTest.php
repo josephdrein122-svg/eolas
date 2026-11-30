@@ -156,6 +156,11 @@ class HistoricalCorrespondenceTest extends TestCase
         $brief = app(UnderwriterMarketBrief::class)->forQuotation($quotation->refresh(), $agent);
         $this->assertTrue($brief['historical_test']);
         $this->assertFalse(collect($brief['rows'])->contains(fn (array $row): bool => $row['insurer'] === 'ABC'));
+        $broadAbc = collect($brief['broad']['markets'] ?? [])->firstWhere('insurer', 'ABC');
+        $this->assertNotNull($broadAbc);
+        $this->assertNull($broadAbc['indicative']);
+        $this->assertSame('Unverified historical observations — not a predicted premium.', $broadAbc['label']);
+        $this->assertGreaterThan(0, (int) $broadAbc['quoted']);
         $abc = collect($brief['recommendations'])->firstWhere('insurer', 'ABC');
         $this->assertNotNull($abc);
         $this->assertSame(1, $abc['quoted']);
@@ -301,7 +306,7 @@ EML);
         $this->assertSame(600.0, $abc['indicative']);
         $this->assertSame(5000.0, $abc['provisional_low']);
 
-        $this->actingAs($agent)->get(route('quotations.show', $quotation))
+        $this->actingAs($agent)->get(route('quotations.show', ['quotation' => $quotation, 'analysis' => 'comparable']))
             ->assertOk()
             ->assertSee('Recommended underwriters to approach')
             ->assertSee('Indicative premium from verified comparable cases')

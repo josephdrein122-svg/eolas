@@ -105,7 +105,7 @@ class SalesCoachTest extends TestCase
                 'quotation_id' => $quotation->id,
             ])
             ->assertOk()
-            ->assertSee('demonstration data')
+            ->assertSee('sample record')
             ->assertDontSee('The figure I can use');
 
         Http::assertNothingSent();

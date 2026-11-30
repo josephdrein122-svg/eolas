@@ -72,6 +72,12 @@ readonly class MotorRiskProfile
             return 'Not recorded';
         }
 
+        if ($name === 'sporting_profession' && strtolower((string) $value) === 'other') {
+            $detail = trim((string) ($this->values['sporting_profession_other'] ?? ''));
+
+            return $detail !== '' ? $detail : 'Other';
+        }
+
         foreach ($catalogue->fields($this->productCode) as $field) {
             if ($field['name'] === $name && isset($field['options'][$value])) {
                 return $field['options'][$value];

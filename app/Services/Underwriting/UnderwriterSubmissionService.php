@@ -5,16 +5,20 @@ namespace App\Services\Underwriting;
 use App\Enums\RecordStatus;
 use App\Enums\TaskStatus;
 use App\Enums\UnderwriterSubmissionStatus;
+use App\Models\InsurerQuoteSelection;
 use App\Models\Quotation;
 use App\Models\QuotationSummary;
 use App\Models\Task;
 use App\Models\UnderwriterContact;
+use App\Models\UnderwriterOrganisation;
 use App\Models\UnderwriterResponse;
 use App\Models\UnderwriterSubmission;
 use App\Models\User;
 use App\Services\ActivityRecorder;
 use App\Services\Tasks\TaskService;
+use App\Support\AllSportMarkets;
 use App\Support\Money;
+use App\Support\MotorCoverType;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -53,6 +57,113 @@ class UnderwriterSubmissionService
 
             return $prepared;
         });
+    }
+
+    /**
+     * @param  list<string>  $markets
+     * @param  array<string, string>  $recipients
+     */
+    public function prepareAddressed(Quotation $quotation, array $markets, array $recipients): int
+    {
+        return DB::transaction(function () use ($quotation, $markets, $recipients): int {
+            $prepared = 0;
+            $catalogue = app(AllSportMarkets::class);
+
+            foreach ($markets as $market) {
+                $name = $catalogue->resolve((string) $market);
+                $email = trim((string) ($recipients[$market] ?? $recipients[$name] ?? ''));
+
+                if ($name === null || $catalogue->excluded((string) $market)) {
+                    throw ValidationException::withMessages([
+                        'markets' => 'Choose an underwriter from the list.',
+                    ]);
+                }
+
+                if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+                    throw ValidationException::withMessages([
+                        'recipients' => 'Enter a valid email address for '.$name.'.',
+                    ]);
+                }
+
+                $this->prepareForAddress($quotation, $name, $email);
+                $prepared++;
+            }
+
+            return $prepared;
+        });
+    }
+
+    public function prepareForAddress(Quotation $quotation, string $market, string $email): UnderwriterSubmission
+    {
+        $this->assertPrivateCar($quotation);
+        $organisation = UnderwriterOrganisation::query()
+            ->where('brand_id', $quotation->brand_id)
+            ->whereRaw('lower(name) = ?', [strtolower($market)])
+            ->first();
+
+        if (! $organisation instanceof UnderwriterOrganisation) {
+            $organisation = UnderwriterOrganisation::query()->create([
+                'brand_id' => $quotation->brand_id,
+                'name' => $market,
+                'kind' => 'insurer',
+                'status' => RecordStatus::Active,
+                'information_source' => 'Named by an agent for one enquiry. No recipient address is stored in the directory.',
+            ]);
+        }
+
+        $draft = $this->drafts->compose($quotation, $organisation, null);
+        $existing = UnderwriterSubmission::query()
+            ->where('quotation_id', $quotation->id)
+            ->where('underwriter_organisation_id', $organisation->id)
+            ->where('status', '!=', UnderwriterSubmissionStatus::Withdrawn)
+            ->first();
+
+        if ($existing instanceof UnderwriterSubmission && $existing->submitted_on !== null) {
+            throw ValidationException::withMessages([
+                'markets' => 'A submission to '.$market.' is already recorded. Add a response instead of replacing it.',
+            ]);
+        }
+
+        if ($existing instanceof UnderwriterSubmission) {
+            $existing->update([
+                'recipient_email' => $email,
+                'subject' => $draft['subject'],
+                'body' => $draft['body'],
+                'presentation' => $draft['presentation'],
+                'missing' => $draft['missing'],
+            ]);
+            $this->activity->record($quotation, 'submission.prepared', 'Underwriter draft refreshed for '.$market.'. No email was sent.', $quotation->customer_id, [
+                'email_sent' => false,
+                'destination_email' => $email,
+                'organisation' => $market,
+            ]);
+
+            return $existing->refresh();
+        }
+
+        $submission = UnderwriterSubmission::query()->create([
+            'brand_id' => $quotation->brand_id,
+            'quotation_id' => $quotation->id,
+            'quote_version_id' => $quotation->latestVersion?->id,
+            'underwriter_organisation_id' => $organisation->id,
+            'underwriter_contact_id' => null,
+            'recipient_email' => $email,
+            'assigned_user_id' => auth()->id(),
+            'created_by' => auth()->id(),
+            'status' => UnderwriterSubmissionStatus::Draft,
+            'subject' => $draft['subject'],
+            'body' => $draft['body'],
+            'presentation' => $draft['presentation'],
+            'missing' => $draft['missing'],
+        ]);
+
+        $this->activity->record($quotation, 'submission.prepared', 'Underwriter draft prepared for '.$market.'. No email was sent.', $quotation->customer_id, [
+            'email_sent' => false,
+            'destination_email' => $email,
+            'organisation' => $market,
+        ]);
+
+        return $submission;
     }
 
     public function prepare(Quotation $quotation, UnderwriterContact $contact): UnderwriterSubmission
@@ -183,10 +294,14 @@ class UnderwriterSubmissionService
             $this->ensureFollowUp($submission->refresh());
         }
 
-        $this->activity->record($submission->quotation, 'submission.recorded_sent', 'Submission to '.$submission->organisation?->name.' was marked Sent — agent confirmed on '.$date.'. Eòlas did not send the email and has no provider receipt.', $submission->quotation?->customer_id, [
+        $insurer = $submission->organisation?->name ?: 'the insurer';
+        $this->activity->record($submission->quotation, 'submission.recorded_sent', 'Quote sent to '.$insurer.', awaiting response. The agent confirmed this on '.$date.'. Eòlas did not send the email and has no provider receipt.', $submission->quotation?->customer_id, [
             'email_sent' => false,
             'delivery_evidence' => 'agent_confirmed',
             'submitted_on' => $date,
+            'destination_name' => $submission->contact?->name ?: $submission->organisation?->name,
+            'destination_email' => $submission->recipient_email ?: $submission->contact?->email,
+            'organisation' => $insurer,
         ]);
 
         return $submission->refresh();
@@ -197,7 +312,7 @@ class UnderwriterSubmissionService
      */
     public function recordResponse(UnderwriterSubmission $submission, array $data): UnderwriterResponse
     {
-        if ($submission->submitted_on === null) {
+        if ($submission->submitted_on === null && ! filled($data['mailbox_message_id'] ?? null)) {
             throw ValidationException::withMessages([
                 'status' => 'Record the date the submission was sent before adding a response.',
             ]);
@@ -206,9 +321,12 @@ class UnderwriterSubmissionService
         return DB::transaction(function () use ($submission, $data): UnderwriterResponse {
             $sequence = ((int) $submission->responses()->max('sequence')) + 1;
             $status = UnderwriterSubmissionStatus::from($data['status']);
+            $cover = MotorCoverType::normalise($data['cover_type'] ?? null) ?? (trim((string) ($data['cover_type'] ?? '')) === '' ? null : trim((string) $data['cover_type']));
             $response = UnderwriterResponse::query()->create([
                 'brand_id' => $submission->brand_id,
                 'underwriter_submission_id' => $submission->id,
+                'mailbox_message_id' => $data['mailbox_message_id'] ?? null,
+                'verification' => $data['verification'] ?? null,
                 'sequence' => $sequence,
                 'status' => $status,
                 'insurer_name' => $data['insurer_name'] ?? null,
@@ -216,12 +334,13 @@ class UnderwriterSubmissionService
                 'premium' => Money::of($data['premium'] ?? null),
                 'premium_before_ipt' => Money::of($data['premium_before_ipt'] ?? null),
                 'ipt' => Money::of($data['ipt'] ?? null),
+                'ipt_included' => (bool) ($data['ipt_included'] ?? false),
                 'insurer_fee' => Money::of($data['insurer_fee'] ?? null),
                 'broker_fee' => Money::of($data['broker_fee'] ?? null),
                 'compulsory_excess' => Money::of($data['compulsory_excess'] ?? null),
                 'voluntary_excess' => Money::of($data['voluntary_excess'] ?? null),
                 'total_excess' => Money::of($data['total_excess'] ?? null),
-                'cover_type' => $data['cover_type'] ?? null,
+                'cover_type' => $cover,
                 'conditions' => $data['conditions'] ?? null,
                 'exclusions' => $data['exclusions'] ?? null,
                 'valid_until' => $data['valid_until'] ?? null,
@@ -231,11 +350,71 @@ class UnderwriterSubmissionService
             ]);
 
             $submission->update(['status' => $status]);
-            $this->completeFollowUp($submission);
+
+            if ($status === UnderwriterSubmissionStatus::InformationRequested) {
+                $this->followUp($submission->refresh(), now('Europe/London')->addDay()->toDateString());
+            } else {
+                $this->completeFollowUp($submission);
+            }
             $this->activity->record($submission->quotation, 'submission.response', 'Underwriter response '.$sequence.' recorded for '.$submission->organisation?->name.'.', $submission->quotation?->customer_id, [
                 'email_sent' => false,
                 'sequence' => $sequence,
                 'status' => $status->value,
+                'confirmed_by' => auth()->id(),
+            ]);
+
+            return $response;
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function revisePrice(UnderwriterResponse $response, array $data): UnderwriterResponse
+    {
+        if (! in_array($response->status, [UnderwriterSubmissionStatus::Quoted, UnderwriterSubmissionStatus::Accepted], true)) {
+            throw ValidationException::withMessages([
+                'premium' => 'Only a recorded quotation can be corrected.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($response, $data): UnderwriterResponse {
+            $response->update([
+                'premium' => Money::of($data['premium'] ?? null),
+                'compulsory_excess' => Money::of($data['compulsory_excess'] ?? null),
+                'voluntary_excess' => Money::of($data['voluntary_excess'] ?? null),
+                'total_excess' => Money::of($data['total_excess'] ?? null),
+                'cover_type' => MotorCoverType::normalise($data['cover_type'] ?? null) ?? ($data['cover_type'] ?? $response->cover_type),
+            ]);
+            $response->refresh();
+
+            $submission = $response->submission()->with(['quotation', 'organisation'])->first();
+            $selection = $submission === null ? null : InsurerQuoteSelection::query()
+                ->where('quotation_id', $submission->quotation_id)
+                ->whereNull('superseded_at')
+                ->latest('selected_at')
+                ->first();
+
+            if ($selection instanceof InsurerQuoteSelection && ($selection->snapshot['response_id'] ?? null) === $response->id) {
+                $snapshot = is_array($selection->snapshot) ? $selection->snapshot : [];
+                $snapshot['total'] = (string) $response->premium;
+                $snapshot['excess'] = $response->total_excess;
+                $snapshot['compulsory_excess'] = $response->compulsory_excess;
+                $snapshot['voluntary_excess'] = $response->voluntary_excess;
+                $snapshot['quote_reference'] = $response->underwriter_reference;
+                $selection->update([
+                    'annual_premium' => $response->premium,
+                    'excess' => $response->total_excess,
+                    'snapshot' => $snapshot,
+                ]);
+            }
+
+            $insurer = $submission?->organisation?->name ?: 'the insurer';
+            $this->activity->record($submission?->quotation ?? $response, 'submission.price_revised', 'Recorded price for '.$insurer.' updated to '.Money::format($response->premium).'. Cover was not bound.', $submission?->quotation?->customer_id, [
+                'email_sent' => false,
+                'response_id' => $response->id,
+                'premium' => $response->premium,
+                'total_excess' => $response->total_excess,
             ]);
 
             return $response;
@@ -374,8 +553,8 @@ class UnderwriterSubmissionService
         $due = CarbonImmutable::now($zone)->addDay()->startOfDay();
         $organisation = $submission->organisation?->name ?: 'the underwriter';
         $created = $this->tasks->create([
-            'title' => 'Follow up — '.$submission->quotation?->reference.' — '.$organisation,
-            'description' => 'Quotation request sent to '.$organisation.'. Has the underwriter responded?',
+            'title' => 'Follow up with '.$organisation,
+            'description' => ($submission->quotation?->reference ?: 'Quotation').' — Awaiting underwriter response.',
             'due_at' => $due,
             'quotation_id' => $submission->quotation_id,
             'assigned_user_id' => auth()->id() ?: $submission->assigned_user_id,

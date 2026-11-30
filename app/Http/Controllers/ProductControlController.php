@@ -14,6 +14,7 @@ use App\Models\InsurerAvailability;
 use App\Models\InsurerInstruction;
 use App\Models\Product;
 use App\Models\Scheme;
+use App\Models\User;
 use App\Services\Commercial\ArrangementPriority;
 use App\Services\Commercial\BrandProduct;
 use App\Services\Commercial\BrandProductChannels;
@@ -35,7 +36,7 @@ class ProductControlController extends Controller
                 ->withCount('schemes')
                 ->where('status', 'active')
                 ->whereHas('brands', fn ($query) => $query->where('brands.id', Context::get('brand_id'))->where('brand_product.is_active', true))
-                ->orderBy('name')
+                ->brokerCatalogue()
                 ->get(),
         ]);
     }
@@ -199,15 +200,21 @@ class ProductControlController extends Controller
             ->with('status', 'Broker product settings saved. Aggregator traffic and external rating stay off.');
     }
 
+    public static function canOpen(?User $user): bool
+    {
+        if ($user === null) {
+            return false;
+        }
+
+        return $user->hasPermission('products.configure')
+            || $user->hasPermission('manager.command_center.view')
+            || $user->hasPermission('insurer_agreements.view')
+            || $user->hasPermission('insurers.toggle')
+            || $user->hasPermission('commercial_rules.view');
+    }
+
     private function authorizeControl(): void
     {
-        $user = auth()->user();
-        $allowed = $user?->hasPermission('products.configure')
-            || $user?->hasPermission('manager.command_center.view')
-            || $user?->hasPermission('insurer_agreements.view')
-            || $user?->hasPermission('insurers.toggle')
-            || $user?->hasPermission('commercial_rules.view');
-
-        abort_unless($allowed, 403);
+        abort_unless(self::canOpen(auth()->user()), 403);
     }
 }

@@ -25,6 +25,7 @@ use App\Models\Quotation;
 use App\Models\Scheme;
 use App\Models\Vehicle;
 use App\Services\ActivityRecorder;
+use App\Services\Insurance\AllSportNewBusinessDocuments;
 use App\Services\ReferenceGenerator;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
@@ -41,6 +42,7 @@ class JourneyIngestion
         private BroomsPolicySubmission $brooms,
         private GapProductIngestion $gap,
         private WeddingProductIngestion $wedding,
+        private AllSportNewBusinessDocuments $saleDocuments,
     ) {}
 
     public function process(string $eventId): void
@@ -473,6 +475,8 @@ class JourneyIngestion
                 'policy_number' => $policy->policy_number,
                 'external_policy_reference' => $externalPolicy,
             ]);
+
+            $this->saleDocuments->request($policy);
 
             return $policy;
         });

@@ -2,7 +2,7 @@
 @section('content')
     <header class="page-header">
         <div>
-            <h1>AI configuration</h1>
+            <h1>AI configuration <x-info-tip>The secret key is read from the environment and is not shown on this page.</x-info-tip></h1>
             <p>The secret key is read from the environment and is not shown on this page.</p>
         </div>
     </header>

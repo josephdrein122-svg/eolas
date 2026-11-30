@@ -1,10 +1,27 @@
 @extends('layouts.app')
 @section('content')
+    @php
+        $schemeCount = $schemes->count();
+        $schemeLabel = $schemeCount === 1 ? '1 stored scheme' : $schemeCount.' stored schemes';
+        $canConfigure = auth()->user()->hasPermission('products.configure');
+    @endphp
+    <div class="product-setup">
+    <p class="setup-crumb"><a href="{{ route('product-control.index') }}">Product control</a><span aria-hidden="true">›</span><span>{{ $product->name }}</span></p>
     <header class="page-header">
         <div>
-            <h1>{{ $product->name }}</h1>
+            <h1>
+                <span>{{ $product->name }}</span>
+                <span class="product-chip"><span class="work-dot {{ $schemeCount > 0 ? 'is-green' : 'is-slate' }}"></span>{{ $schemeLabel }}</span>
+                <x-info-tip>Saving these settings does not contact an insurer or change an issued policy.</x-info-tip>
+            </h1>
             <p>{{ $product->code }} · {{ $product->description }}</p>
         </div>
+        @if ($tab === 'overview' && is_array($channels ?? null) && $canConfigure)
+            <button class="btn btn-primary product-configure" type="submit" form="broker-settings">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                Save broker settings
+            </button>
+        @endif
     </header>
     @if ($errors->any())
         <div class="banner" role="alert">{{ $errors->first() }}</div>
@@ -15,61 +32,86 @@
         @endforeach
     </nav>
     @if ($tab === 'overview')
-        <section class="card card-pad">
-            <h2>Overview</h2>
-            <p>{{ $schemes->count() }} schemes are stored for this product. Insurer prices returned by NVT or another provider are not edited here.</p>
-            <p class="muted">Fees and Riviera discounts can be drafted here. Insurer-funded discounts, vehicle limits and postcode outcomes stay in preview until their authority and approval are complete. None of these screens change an NVT premium or an issued policy.</p>
+        <div class="setup-grid">
+            <div class="setup-main">
             @if (is_array($channels ?? null))
-                <h2>This broker</h2>
-                <p>These settings belong to the broker you are working in. Saving this form does not contact an insurer and does not authorise a quotation request.</p>
-                <dl class="quote-figures">
-                    <div><dt>Aggregator</dt><dd>Off</dd></div>
-                    <div><dt>Submission authorisation</dt><dd>Off</dd></div>
-                    <div><dt>Online purchase</dt><dd>Off</dd></div>
-                </dl>
-                @if (auth()->user()->hasPermission('products.configure'))
-                    <form method="post" action="{{ route('product-control.channels.store', $product) }}" data-wait="Saving broker product settings">
+                @if ($canConfigure)
+                    <form id="broker-settings" method="post" action="{{ route('product-control.channels.store', $product) }}" data-wait="Saving broker product settings">
                         @csrf
-                        <label class="checkline"><input type="checkbox" name="public_quote" value="1" @checked($channels['public_quote'])> Available for public Quote &amp; Buy</label>
-                        <label class="checkline"><input type="checkbox" name="internal_agent" value="1" @checked($channels['internal_agent'])> Available to internal agents</label>
-                        <label class="checkline"><input type="checkbox" name="rating_enabled" value="1" @checked($channels['rating_enabled'])> Rating enabled for this broker</label>
-                        <div class="form-grid">
-                            <div class="field"><label for="channel_provider">Rating provider</label><input id="channel_provider" name="provider" value="{{ $channels['provider'] }}" maxlength="80"></div>
-                            <div class="field"><label for="channel_branch">Branch</label><input id="channel_branch" name="branch" value="{{ $channels['branch'] }}" maxlength="80"></div>
-                            <div class="field"><label for="channel_scheme">Scheme</label><input id="channel_scheme" name="scheme" value="{{ $channels['scheme'] }}" maxlength="80"></div>
-                            <div class="field"><label for="channel_product_code">Product code</label><input id="channel_product_code" name="product_code" value="{{ $channels['product_code'] }}" maxlength="40"><p class="hint">Record a confirmed code. Taxi’s confirmed NVT product is TX. Private Car UAT uses product MV, vehicle type PC and source GCTM. Branch, scheme, panel, intermediary, credentials reference, distribution channel and effective dates are broker records. They do not gate the Taxi request.</p></div>
-                            <div class="field"><label for="channel_panel">Insurer panel</label><input id="channel_panel" name="insurer_panel" value="{{ $channels['insurer_panel'] }}" maxlength="160"></div>
-                            <div class="field"><label for="channel_intermediary">Broker or intermediary identifier</label><input id="channel_intermediary" name="intermediary" value="{{ $channels['intermediary'] }}" maxlength="80"></div>
-                            <div class="field"><label for="channel_credentials">Credentials reference</label><input id="channel_credentials" name="credentials_reference" value="{{ $channels['credentials_reference'] }}" maxlength="80"><p class="hint">A name for the stored credential. Do not enter the secret.</p></div>
-                            <div class="field"><label for="channel_distribution">Distribution channel</label>
-                                <select id="channel_distribution" name="distribution_channel">
-                                    <option value="">Not recorded</option>
-                                    <option value="public" @selected($channels['distribution_channel'] === 'public')>Public Quote &amp; Buy</option>
-                                    <option value="internal" @selected($channels['distribution_channel'] === 'internal')>Internal agents</option>
-                                    <option value="both" @selected($channels['distribution_channel'] === 'both')>Public and internal</option>
-                                </select>
+                        <section class="card card-pad">
+                            <div class="setup-card-head">
+                                <h2>This broker</h2>
+                                <p>These settings belong to the broker you are working in. Saving this form does not contact an insurer and does not authorise a quotation request.</p>
                             </div>
-                            <div class="field"><label for="channel_environment">Environment</label>
-                                <select id="channel_environment" name="environment">
-                                    <option value="">Not recorded</option>
-                                    <option value="uat" @selected($channels['environment'] === 'uat')>UAT</option>
-                                    <option value="production" @selected($channels['environment'] === 'production')>Production</option>
-                                </select>
+                            <div class="setup-toggles">
+                                <div class="setup-toggle"><span>Aggregator</span><span class="setup-state"><span class="work-dot is-slate"></span>Off</span></div>
+                                <div class="setup-toggle"><span>Submission authorisation</span><span class="setup-state"><span class="work-dot is-slate"></span>Off</span></div>
+                                <div class="setup-toggle"><span>Online purchase</span><span class="setup-state"><span class="work-dot is-slate"></span>Off</span></div>
+                                <label class="setup-toggle"><span>Available for public Quote &amp; Buy</span><span class="setup-switch"><input type="checkbox" name="public_quote" value="1" @checked($channels['public_quote'])><span class="setup-switch-face" aria-hidden="true"></span></span></label>
+                                <label class="setup-toggle"><span>Available to internal agents</span><span class="setup-switch"><input type="checkbox" name="internal_agent" value="1" @checked($channels['internal_agent'])><span class="setup-switch-face" aria-hidden="true"></span></span></label>
+                                <label class="setup-toggle"><span>Rating enabled for this broker</span><span class="setup-switch"><input type="checkbox" name="rating_enabled" value="1" @checked($channels['rating_enabled'])><span class="setup-switch-face" aria-hidden="true"></span></span></label>
                             </div>
-                            <div class="field"><label for="channel_from">Effective from</label><input id="channel_from" type="date" name="effective_from" value="{{ $channels['effective_from'] }}"></div>
-                            <div class="field"><label for="channel_until">Effective until</label><input id="channel_until" type="date" name="effective_until" value="{{ $channels['effective_until'] }}"></div>
+                            <div class="setup-fields">
+                                <div class="field"><label for="channel_provider">Rating provider</label><input id="channel_provider" name="provider" value="{{ $channels['provider'] }}" maxlength="80"></div>
+                                <div class="field"><label for="channel_product_code">Product code</label><input id="channel_product_code" name="product_code" value="{{ $channels['product_code'] }}" maxlength="40"></div>
+                                <div class="field"><label for="channel_branch">Branch</label><input id="channel_branch" name="branch" value="{{ $channels['branch'] }}" maxlength="80" placeholder="Branch record"></div>
+                                <div class="field"><label for="channel_scheme">Scheme</label><input id="channel_scheme" name="scheme" value="{{ $channels['scheme'] }}" maxlength="80" placeholder="Scheme record"></div>
+                                <p class="hint setup-span">Record a confirmed code. Taxi’s confirmed NVT product is TX. Private Car uses product MV, vehicle type PC and source GCTM. Branch, scheme, panel, intermediary, credentials reference, distribution channel and effective dates are broker records. They do not gate the Taxi request.</p>
+                                <div class="field"><label for="channel_panel">Insurer panel</label><input id="channel_panel" name="insurer_panel" value="{{ $channels['insurer_panel'] }}" maxlength="160" placeholder="Broker insurer panel"></div>
+                                <div class="field"><label for="channel_intermediary">Broker or intermediary identifier</label><input id="channel_intermediary" name="intermediary" value="{{ $channels['intermediary'] }}" maxlength="80" placeholder="Identifier"></div>
+                                <div class="field setup-span"><label for="channel_credentials">Credentials reference</label><input id="channel_credentials" name="credentials_reference" value="{{ $channels['credentials_reference'] }}" maxlength="80" placeholder="A name for the stored credential. Do not enter the secret."><p class="hint">A name for the stored credential. Do not enter the secret.</p></div>
+                                <div class="field"><label for="channel_distribution">Distribution channel</label>
+                                    <select id="channel_distribution" name="distribution_channel">
+                                        <option value="">Not recorded</option>
+                                        <option value="public" @selected($channels['distribution_channel'] === 'public')>Public Quote &amp; Buy</option>
+                                        <option value="internal" @selected($channels['distribution_channel'] === 'internal')>Internal agents</option>
+                                        <option value="both" @selected($channels['distribution_channel'] === 'both')>Public and internal</option>
+                                    </select>
+                                </div>
+                                <div class="field"><label for="channel_environment">Environment</label>
+                                    <select id="channel_environment" name="environment">
+                                        <option value="">Not recorded</option>
+                                        <option value="uat" @selected($channels['environment'] === 'uat')>Open GI</option>
+                                        <option value="production" @selected($channels['environment'] === 'production')>Open GI Live</option>
+                                    </select>
+                                </div>
+                                <div class="field"><label for="channel_from">Effective from</label><input id="channel_from" type="date" name="effective_from" value="{{ $channels['effective_from'] }}"></div>
+                                <div class="field"><label for="channel_until">Effective until</label><input id="channel_until" type="date" name="effective_until" value="{{ $channels['effective_until'] }}"></div>
+                                <div class="field setup-span"><label for="channel_instructions">Underwriting instructions</label><textarea id="channel_instructions" name="instructions" rows="4" maxlength="500" placeholder="Enter underwriting notes or instructions for this product...">{{ $channels['instructions'] }}</textarea></div>
+                            </div>
+                        </section>
+                        <section class="card card-pad">
+                            <div class="setup-card-head">
+                                <h2>Applicable commercial rules</h2>
+                            </div>
+                            @forelse ($publishedRules as $rule)
+                                <p>{{ $rule->name }} · {{ $rule->kind->label() }} · published</p>
+                            @empty
+                                <div class="setup-note">No published commercial rule is stored for this broker and product. Insurer premiums are not altered here.</div>
+                            @endforelse
+                        </section>
+                        <div class="setup-save">
+                            <button class="btn btn-primary product-configure" type="submit">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                                Save broker settings
+                            </button>
                         </div>
-                        <div class="field"><label for="channel_instructions">Underwriting instructions</label><textarea id="channel_instructions" name="instructions" rows="3" maxlength="500">{{ $channels['instructions'] }}</textarea></div>
-                        <h3>Applicable commercial rules</h3>
-                        @forelse ($publishedRules as $rule)
-                            <p>{{ $rule->name }} · {{ $rule->kind->label() }} · published</p>
-                        @empty
-                            <p class="muted">No published commercial rule is stored for this broker and product. Insurer premiums are not altered here.</p>
-                        @endforelse
-                        <button class="btn btn-primary" type="submit">Save broker settings</button>
                     </form>
+                @else
+                    <section class="card card-pad">
+                        <div class="setup-card-head">
+                            <h2>This broker</h2>
+                            <p>These settings belong to the broker you are working in. Saving this form does not contact an insurer and does not authorise a quotation request.</p>
+                        </div>
+                        <div class="setup-toggles">
+                            <div class="setup-toggle"><span>Aggregator</span><span class="setup-state"><span class="work-dot is-slate"></span>Off</span></div>
+                            <div class="setup-toggle"><span>Submission authorisation</span><span class="setup-state"><span class="work-dot is-slate"></span>Off</span></div>
+                            <div class="setup-toggle"><span>Online purchase</span><span class="setup-state"><span class="work-dot is-slate"></span>Off</span></div>
+                        </div>
+                    </section>
                 @endif
                 @if ($mappingReport !== [])
+                    <section class="card card-pad">
                     <h2>Open GI Home mapping</h2>
                     <p>No Home question is confirmed against an Open GI scheme. This table does not add XML tags.</p>
                     <div class="table-wrap"><table>
@@ -89,17 +131,32 @@
                         </tbody>
                     </table></div>
                     <p class="hint">A verified scheme may still require questions that are not in this list. None has been added.</p>
+                    </section>
                 @endif
                 @if ($privateCarGaps !== [])
+                    <section class="card card-pad">
                     <h2>Private Car rating gaps</h2>
                     <ul>
                         @foreach ($privateCarGaps as $gap)
                             <li>{{ $gap }}</li>
                         @endforeach
                     </ul>
+                    </section>
                 @endif
             @endif
-        </section>
+            </div>
+            <aside class="setup-rail">
+                <section class="card card-pad">
+                    <p class="setup-kicker">Overview</p>
+                    <p class="setup-metric">{{ $schemeCount === 1 ? '1 scheme' : $schemeCount.' schemes' }}</p>
+                    <p>{{ $schemes->count() }} schemes are stored for this product. Insurer prices returned by NVT or another provider are not edited here.</p>
+                </section>
+                <section class="card card-pad">
+                    <h2>Pricing &amp; governance guardrails</h2>
+                    <p>Fees and Riviera discounts can be drafted here. Insurer-funded discounts, vehicle limits and postcode outcomes stay in preview until their authority and approval are complete. None of these screens change an NVT premium or an issued policy.</p>
+                </section>
+            </aside>
+        </div>
     @elseif ($tab === 'insurers')
         <section class="card card-pad">
             <h2>Local new-business availability</h2>
@@ -310,4 +367,5 @@
             <p>This control is read-only. It does not change the public journey, a renewal invitation, insurer performance, or an issued policy.</p>
         </section>
     @endif
+    </div>
 @endsection

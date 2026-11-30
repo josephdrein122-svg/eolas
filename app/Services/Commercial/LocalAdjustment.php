@@ -4,6 +4,7 @@ namespace App\Services\Commercial;
 
 use App\Enums\RuleKind;
 use App\Models\CommercialRule;
+use App\Support\Money;
 
 class LocalAdjustment
 {
@@ -22,6 +23,18 @@ class LocalAdjustment
         }
 
         return number_format($raw, 2, '.', '');
+    }
+
+    /**
+     * Fixed or percentage amount used by a pricing rule. The insurer premium is not an input that gets stored.
+     */
+    public function money(string $basis, string $value, string $base): string
+    {
+        if (in_array($basis, ['percent', 'percentage'], true)) {
+            return Money::percentOf($base, $value);
+        }
+
+        return Money::of($value) ?? '0.00';
     }
 
     public function reducedFee(string $fee, CommercialRule $reduction): string

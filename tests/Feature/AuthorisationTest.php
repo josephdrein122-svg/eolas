@@ -107,8 +107,9 @@ class AuthorisationTest extends TestCase
         $this->actingAs($alex)->get(route('customers.show', $helen))->assertOk();
 
         $this->actingAs($alex)
+            ->from(route('customers.show', $helen))
             ->post(route('brand.switch'), ['brand_id' => $harbour->id])
-            ->assertRedirect();
+            ->assertRedirect(route('dashboard'));
 
         $this->actingAs($alex)
             ->get(route('customers.show', $helen))

@@ -4,9 +4,9 @@ namespace App\Services\Intelligence;
 
 use App\Models\HistoricalMarketResponse;
 use App\Models\Quotation;
-use App\Models\UnderwriterContact;
 use App\Models\User;
 use App\Services\Motor\MotorRiskProfile;
+use App\Support\UnderwriterContactLookup;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -335,13 +335,6 @@ class UnderwriterApproach
 
     private function contactId(string $insurer): ?string
     {
-        $contact = UnderwriterContact::query()
-            ->where('status', 'active')
-            ->whereHas('organisation', function ($query) use ($insurer): void {
-                $query->where('status', 'active')->whereRaw('lower(name) = ?', [strtolower($insurer)]);
-            })
-            ->value('id');
-
-        return is_string($contact) ? $contact : null;
+        return app(UnderwriterContactLookup::class)->idFor($insurer);
     }
 }

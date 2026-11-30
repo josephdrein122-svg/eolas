@@ -77,6 +77,7 @@ class CustomerPortalController extends Controller
             'customer' => $customer,
             'documents' => Document::withoutGlobalScopes()
                 ->where('customer_id', $customer->id)
+                ->where('shared_on_portal', true)
                 ->latest()
                 ->get(),
         ]);
@@ -87,7 +88,7 @@ class CustomerPortalController extends Controller
         $customer = $this->customer($request);
         $record = Document::withoutGlobalScopes()->find($document);
 
-        abort_unless($record instanceof Document && $record->customer_id === $customer->id, 404);
+        abort_unless($record instanceof Document && $record->customer_id === $customer->id && $record->shared_on_portal, 404);
         abort_unless(Storage::disk($record->disk)->exists($record->path), 404);
 
         return Storage::disk($record->disk)->download($record->path, $record->name);

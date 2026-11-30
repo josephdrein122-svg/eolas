@@ -24,6 +24,12 @@
         'link' => '<path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/>',
         'settings' => '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3V20.5M3.5 12h2.2M18.3 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"/>',
         'check' => '<path d="M5 12.5 9.2 17 19 7"/>',
+        'mail' => '<path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/>',
+        'copy' => '<path d="M8 8h11v12H8z"/><path d="M5 16H4V4h12v1"/>',
+        'send' => '<path d="m4 12 16-8-6 16-2.2-6z"/>',
+        'pencil' => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>',
+        'eye' => '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>',
+        'paperclip' => '<path d="m8 13 6.5-6.5a3 3 0 0 1 4 4L10 19a4 4 0 0 1-6-6l8.5-8.5"/>',
     ];
 @endphp
 <svg {{ $attributes->merge(['viewBox' => '0 0 24 24', 'fill' => 'none', 'stroke' => 'currentColor', 'stroke-width' => '1.6', 'stroke-linecap' => 'round', 'stroke-linejoin' => 'round', 'aria-hidden' => 'true']) }}>{!! $paths[$name] ?? $paths['home'] !!}</svg>

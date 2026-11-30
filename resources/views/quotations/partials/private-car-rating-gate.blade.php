@@ -89,21 +89,21 @@
         @if (auth()->user()?->hasPermission('integrations.uat-rate'))
             <details class="quote-integration">
                 <summary>Administrator record</summary>
-                <h3>{{ $liveConnection ? 'Open GI Live' : 'Open GI UAT — Diagnostic Rating' }}</h3>
-                <p>{{ $liveConnection ? 'All Sport uses the Live Hosted eQuotes service. A Live quotation is not sent unless submission is authorised. Saving the quotation and previewing the XML do not contact an insurer.' : 'Get Quote sends one diagnostic request when this saved risk is valid. The result is labelled diagnostic and is not for sale. Saving the quotation does not send a request.' }}</p>
+                <h3>Open GI <x-info-tip>Get Quote sends the saved risk. Saving the quotation does not send a request.</x-info-tip></h3>
+                <p>All Sport uses the Hosted eQuotes service. A quotation is not sent unless Get Quote is used.</p>
                 <ul class="rating-checklist">
                     @foreach (['customer' => 'Customer details', 'vehicle' => 'Vehicle details', 'address' => 'Address', 'driver' => 'Drivers', 'cover' => 'Cover'] as $key => $label)
                         <li @class(['is-complete' => ! empty($sectionComplete[$key]), 'is-open' => empty($sectionComplete[$key])])>{{ $label }}: {{ ! empty($sectionComplete[$key]) ? 'Complete' : 'Still needed' }}</li>
                     @endforeach
                     <li @class(['is-complete' => $connectionReady, 'is-open' => ! $connectionReady])>Open GI connection: {{ $connectionReady ? 'Configured for the shared broker account.' : 'Not configured for this broker.' }}</li>
-                    <li @class(['is-complete' => $riskReady, 'is-open' => ! $riskReady])>Saved risk: {{ $riskReady ? ($liveConnection ? 'Ready for a Live quotation.' : 'Ready for a diagnostic request.') : 'Not ready for a rating request.' }}</li>
-                    <li @class(['is-complete' => ($motorDiagnostic['select_list'] ?? '') !== '' || ! $liveConnection])>Insurer panel: {{ $liveConnection ? ((($motorDiagnostic['select_list'] ?? '') !== '') ? 'SelectList '.$motorDiagnostic['select_list'].' is the Live panel. Lookup, vehicle specification and rating use this same Live service.' : 'The Live SelectList is not configured, so a Live quotation is not sent.') : ((($motorDiagnostic['select_list'] ?? '') !== '') ? 'The configured SelectList is included.' : 'SelectList is omitted for this UAT request. The verified Live SelectList is stored separately and is not used here. The result stays diagnostic.') }}</li>
+                    <li @class(['is-complete' => $riskReady, 'is-open' => ! $riskReady])>Saved risk: {{ $riskReady ? 'Ready for a quotation.' : 'Not ready for a rating request.' }}</li>
+                    <li @class(['is-complete' => ($motorDiagnostic['select_list'] ?? '') !== '' || ! $liveConnection])>Insurer panel: {{ ($motorDiagnostic['select_list'] ?? '') !== '' ? 'SelectList '.$motorDiagnostic['select_list'].' is included.' : 'SelectList is not configured for this request.' }}</li>
                     <li @class(['is-complete' => ($motorDiagnostic['schema_valid'] ?? null) === true, 'is-open' => ($motorDiagnostic['schema_valid'] ?? null) !== true])>Provider XML: {{ ($motorDiagnostic['schema_valid'] ?? null) === true ? 'Valid against the Motor schema.' : 'Not valid yet. The reason is listed below.' }}</li>
                     <li @class(['is-complete' => $quoteReady, 'is-open' => ! $quoteReady])>Ready for insurer rating: {{ $quoteReady ? 'Yes. Get Quote is available.' : 'No.' }}</li>
                     <li @class(['is-complete' => ($motorDiagnostic['attempts'] ?? 0) > 0, 'is-open' => ($motorDiagnostic['attempts'] ?? 0) === 0])>Insurer rating requested: {{ ($motorDiagnostic['attempts'] ?? 0) > 0 ? $motorDiagnostic['attempts'].' stored '.($motorDiagnostic['attempts'] === 1 ? 'attempt' : 'attempts') : 'Not yet' }}</li>
                 </ul>
                 @if (($motorDiagnostic['attempts'] ?? 0) > 0)
-                    <p>{{ $motorDiagnostic['attempts'] }} diagnostic {{ $motorDiagnostic['attempts'] === 1 ? 'attempt is' : 'attempts are' }} already stored on this version. Another Get Quote keeps those results and adds a new attempt.</p>
+                    <p>{{ $motorDiagnostic['attempts'] }} {{ $motorDiagnostic['attempts'] === 1 ? 'attempt is' : 'attempts are' }} already stored on this version. Another Get Quote keeps those results and adds a new attempt.</p>
                 @endif
                 @foreach ($motorDiagnostic['uncertainties'] ?? [] as $item)
                     <p>{{ $item }}</p>

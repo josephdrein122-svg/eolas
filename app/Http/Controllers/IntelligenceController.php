@@ -52,6 +52,7 @@ class IntelligenceController extends Controller
             'providerResponses' => $responses->summarise(),
             'transmission' => $transmission->status(),
             'modelConfigured' => $transmission->configured(),
+            'liveCoachingApproved' => $transmission->mayDraftRealQuotation(),
             'canAsk' => $request->user()->hasPermission('ai.use'),
             'canReadEvidence' => $request->user()->hasPermission('email_intelligence.view'),
             'canReviewEmail' => $request->user()->hasPermission('email_intelligence.review'),

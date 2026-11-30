@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <style>:root { --color-primary: {{ $brandColour ?? '#0a5769' }}; --color-primary-dark: {{ $brandColour ?? '#0a5769' }}; }</style>
+    <style>:root { --color-primary: {{ $brandColour ?? '#0a5769' }}; --color-primary-dark: {{ $brandColour ?? '#0a5769' }}; @if (! empty($quoteButtonColour)) --quote-button: {{ $quoteButtonColour }}; @endif }</style>
 </head>
 <body class="quote-body">
 <a class="skip-link" href="#content">Skip to content</a>

@@ -64,6 +64,10 @@ class InternalQuoteSections
                     continue;
                 }
 
+                if ($key === 'about' && in_array($field['name'] ?? null, ['title', 'first_name', 'last_name', 'phone'], true)) {
+                    continue;
+                }
+
                 $field['complete_rules'] = $field['rules'] ?? ['nullable', 'string'];
                 $field['rules'] = $this->draftRules($field['complete_rules']);
                 $fields[] = $field;
@@ -96,7 +100,7 @@ class InternalQuoteSections
         $groups = [
             'vehicle' => ['label' => 'Vehicle', 'names' => ['registration', 'vehicle_entry', 'vehicle_details_source', 'vehicle_lookup_snapshot', 'make', 'model', 'year', 'engine_size', 'seats', 'fuel', 'vehicle_value', 'commuting', 'personal_business', 'employer_business', 'another_business', 'carriage_of_goods', 'extended_use', 'permitted_drivers', 'owner', 'keeper', 'daytime_parking', 'ionad_day_location', 'overnight_parking', 'ionad_night_location', 'has_security', 'alarm_fitted', 'alarm_make', 'immobiliser_fitted', 'immobiliser_make', 'tracker_fitted', 'tracker_make', 'transmission', 'annual_mileage', 'private_mileage', 'business_mileage', 'vehicle_modified', 'modification_details']],
             'address' => ['label' => 'Address', 'names' => ['postcode', 'address_line_1', 'address_line_2', 'city', 'vehicle_kept_at_address', 'overnight_postcode']],
-            'driver' => ['label' => 'Drivers', 'names' => ['title', 'gender', 'date_of_birth', 'employment_status', 'occupation', 'employer_business_type', 'occupation_full_time', 'sporting_profession', 'industry', 'marital_status', 'licence_type', 'licence_date', 'licence_held', 'licence_unit', 'licence_country', 'uk_resident_since_birth', 'uk_resident_since', 'licence_number', 'ncb_years', 'ncb_protected', 'ncb_country', 'ncb_type', 'convictions', 'conviction_details', 'conviction_date', 'claims', 'claim_details', 'claim_date', 'claim_value', 'medical_condition', 'medical_details']],
+            'driver' => ['label' => 'Drivers', 'names' => ['title', 'gender', 'date_of_birth', 'employment_status', 'occupation', 'employer_business_type', 'occupation_full_time', 'sporting_profession', 'sporting_profession_other', 'team_club', 'industry', 'marital_status', 'licence_type', 'licence_date', 'licence_held', 'licence_unit', 'licence_country', 'uk_resident_since_birth', 'uk_resident_since', 'licence_number', 'ncb_years', 'ncb_protected', 'ncb_country', 'ncb_type', 'convictions', 'conviction_details', 'conviction_date', 'claims', 'claim_details', 'claim_date', 'claim_value', 'medical_condition', 'medical_details']],
             'cover' => ['label' => 'Cover', 'names' => ['cover_type', 'voluntary_excess', 'household_vehicles', 'uses_other_vehicles', 'other_vehicle_type', 'previous_insurer', 'ever_insured', 'inception_date', 'insurance_refused', 'insurance_cancelled', 'insurer_declined_or_special_terms', 'disclosures']],
         ];
 
@@ -113,14 +117,14 @@ class InternalQuoteSections
         } else {
             $groups['driver']['names'] = array_values(array_filter(
                 $groups['driver']['names'],
-                fn (string $name): bool => $name !== 'industry',
+                fn (string $name): bool => ! in_array($name, ['industry', 'licence_held', 'licence_unit'], true),
             ));
         }
 
         if (! $brand instanceof Brand || $brand->code !== 'HBR') {
             $groups['driver']['names'] = array_values(array_filter(
                 $groups['driver']['names'],
-                fn (string $name): bool => $name !== 'sporting_profession',
+                fn (string $name): bool => ! in_array($name, ['sporting_profession', 'sporting_profession_other', 'team_club'], true),
             ));
         }
         $fields = collect($this->catalogue->fields('private_car'))->keyBy('name');
@@ -194,6 +198,10 @@ class InternalQuoteSections
                             $field['help'] = $nvtRating
                                 ? 'A sporting profession is kept on the quotation. It does not replace the occupation and it does not stop a rating check. It is not sent until the insurer confirms a field for it.'
                                 : 'Kept for All Sport. A named sporting profession is not sent to Open GI because the Motor schema has no element for it. It does not block a diagnostic UAT request and it does not replace the occupation.';
+                        }
+
+                        if ($field['name'] === 'team_club') {
+                            $field['help'] = 'Enter the club, team or organisation. It is kept on the quotation and is not sent for rating.';
                         }
 
                         if ($hydrate && ($field['requires_provider_field'] ?? false) === true && ($field['field_list'] ?? false) !== true && ($field['verified_list'] ?? false) !== true && ($field['configuration_required'] ?? false) !== true) {

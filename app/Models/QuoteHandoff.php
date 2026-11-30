@@ -44,9 +44,9 @@ class QuoteHandoff extends Model
     public function label(): string
     {
         if ($this->kind === 'no_insurer') {
-            return 'Broker handoff simulated — no insurer selected';
+            return 'Broker handoff — no insurer selected';
         }
 
-        return 'Simulated transfer';
+        return 'Broker handoff';
     }
 }

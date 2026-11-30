@@ -22,12 +22,50 @@ use Illuminate\Support\Facades\DB;
  */
 class QuoteHandoffSimulator
 {
-    public function __construct(private ActivityRecorder $activity) {}
+    public function __construct(
+        private ActivityRecorder $activity,
+        private BrokerReferenceAllocator $references,
+    ) {}
 
     public function allowed(): bool
     {
         return config('integrations.providers.hosted_quotes.simulate_broker_handoff') === true
             && ! app()->environment('production');
+    }
+
+    public function ensureReference(Quotation $quotation): ?string
+    {
+        if (! $this->allowed() || filled($quotation->simulated_broker_reference)) {
+            return $quotation->simulated_broker_reference;
+        }
+
+        $handoff = QuoteHandoff::query()
+            ->where('quotation_id', $quotation->id)
+            ->whereNull('superseded_at')
+            ->latest('occurred_at')
+            ->first();
+
+        if (! $handoff instanceof QuoteHandoff) {
+            return null;
+        }
+
+        $reference = $this->references->allocate($quotation, 'handoff');
+        $snapshot = is_array($handoff->snapshot) ? $handoff->snapshot : [];
+        $snapshot['simulated_broker_reference'] = $reference;
+        $handoff->update(['snapshot' => $snapshot]);
+        $this->activity->record(
+            $quotation,
+            'quote.broker_reference_allocated',
+            'Simulated broker reference '.$reference.' recorded for the existing handoff. Open GI was not contacted.',
+            $quotation->customer_id,
+            [
+                'simulated_broker_reference' => $reference,
+                'handoff_id' => $handoff->id,
+                'provider_called' => false,
+            ],
+        );
+
+        return $reference;
     }
 
     public function simulate(Quotation $quotation, ?InsurerQuoteSelection $selection, User $user): QuoteHandoff
@@ -43,9 +81,10 @@ class QuoteHandoffSimulator
             $reference = is_string($snapshot['quote_reference'] ?? null) ? $snapshot['quote_reference'] : null;
             $sequence = is_string($snapshot['sequence'] ?? null) ? $snapshot['sequence'] : null;
             $kind = $selection === null ? 'no_insurer' : 'selected_insurer';
+            $brokerReference = $this->references->allocate($quotation, 'handoff');
             $note = $kind === 'no_insurer'
-                ? 'A completed risk was prepared for broker quotation. No insurer was selected. Open GI was not contacted. sendToBroker needs a quote reference and insurer sequence, so it was not used for this risk handoff.'
-                : 'Simulated broker handoff recorded for '.$selection->insurer_name.'. Open GI was not contacted and has not accepted this quotation.';
+                ? 'A completed risk was prepared for broker quotation. No insurer was selected. Open GI was not contacted. sendToBroker needs a quote reference and insurer sequence, so it was not used for this risk handoff. Simulated broker reference '.$brokerReference.'.'
+                : 'Simulated broker handoff recorded for '.$selection->insurer_name.'. Broker reference '.$brokerReference.'. Open GI was not contacted and has not accepted this quotation.';
 
             QuoteHandoff::query()
                 ->where('quotation_id', $quotation->id)
@@ -72,6 +111,7 @@ class QuoteHandoffSimulator
                     'version_number' => $quotation->latestVersion?->version_number,
                     'insurer_name' => $selection?->insurer_name,
                     'annual_premium' => $selection?->annual_premium,
+                    'simulated_broker_reference' => $brokerReference,
                     'provider_called' => false,
                     'open_gi_accepted' => false,
                     'ionad_received' => false,
@@ -98,6 +138,7 @@ class QuoteHandoffSimulator
                     'kind' => $kind,
                     'quote_reference' => $reference,
                     'insurer_sequence' => $sequence,
+                    'simulated_broker_reference' => $brokerReference,
                     'provider_called' => false,
                 ],
             );

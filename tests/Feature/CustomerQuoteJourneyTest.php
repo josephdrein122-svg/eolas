@@ -6,7 +6,10 @@ use App\Models\Brand;
 use App\Models\Product;
 use App\Models\Quotation;
 use App\Models\Role;
+use App\Models\UnderwriterOrganisation;
 use App\Models\User;
+use App\Services\Motor\MotorRiskXml;
+use App\Services\Underwriting\UnderwriterEmailDraft;
 use Database\Seeders\AccessCatalogueSeeder;
 use Database\Seeders\InsuranceCatalogueSeeder;
 use Database\Seeders\OrganisationSeeder;
@@ -155,19 +158,93 @@ class CustomerQuoteJourneyTest extends TestCase
         $this->actingAs($this->staff($allSport))
             ->get($this->driverPage($allSport))
             ->assertOk()
-            ->assertSee('name="risk[sporting_profession]"', false);
+            ->assertSee('name="risk[sporting_profession]"', false)
+            ->assertSee('Rugby Player')
+            ->assertSee('name="risk[sporting_profession_other]"', false)
+            ->assertSee('data-show-when-fields="sporting_profession"', false)
+            ->assertSee('name="risk[team_club]"', false);
         $this->actingAs($this->staff($riviera))
             ->get($this->driverPage($riviera))
             ->assertOk()
-            ->assertDontSee('name="risk[sporting_profession]"', false);
+            ->assertDontSee('name="risk[sporting_profession]"', false)
+            ->assertDontSee('name="risk[team_club]"', false);
         $this->actingAs($this->staff($got2))
             ->get($this->driverPage($got2))
             ->assertOk()
-            ->assertDontSee('name="risk[sporting_profession]"', false);
+            ->assertDontSee('name="risk[sporting_profession]"', false)
+            ->assertDontSee('name="risk[team_club]"', false);
 
         $this->get(route('quote.riviera.private-car'))
             ->assertOk()
             ->assertDontSee('Sporting profession');
+    }
+
+    public function test_all_sport_saves_sporting_profession_and_team_for_the_summary_and_email_only(): void
+    {
+        $allSport = Brand::query()->where('code', 'HBR')->firstOrFail();
+        $agent = $this->staff($allSport);
+        $this->actingAs($agent)->post(route('quotations.new.store'), [
+            'product_id' => Product::query()->where('code', 'private_car')->firstOrFail()->id,
+            'first_name' => 'Adrian',
+            'last_name' => 'Testbridge',
+            'email' => 'adrian.sport@example.com',
+        ])->assertRedirect();
+        $quotation = Quotation::query()->where('brand_id', $allSport->id)->where('source', 'agent')->firstOrFail();
+
+        $this->actingAs($agent)->put(route('quotations.agent.update', $quotation), [
+            'section' => 'driver',
+            'intent' => 'save',
+            'risk' => [
+                'sporting_profession' => 'Rugby Player',
+                'team_club' => 'Wasps',
+            ],
+        ])->assertRedirect();
+
+        $stored = $quotation->fresh()->latestVersion?->proposal_data['motor_risk']['values'] ?? [];
+        $this->assertSame('Rugby Player', $stored['sporting_profession'] ?? null);
+        $this->assertSame('Wasps', $stored['team_club'] ?? null);
+
+        $this->actingAs($agent)->get(route('quotations.show', $quotation))
+            ->assertOk()
+            ->assertSee('Sporting profession')
+            ->assertSee('Rugby Player')
+            ->assertSee('Team / club')
+            ->assertSee('Wasps');
+
+        $this->actingAs($agent)->put(route('quotations.agent.update', $quotation), [
+            'section' => 'driver',
+            'intent' => 'save',
+            'risk' => [
+                'sporting_profession' => 'other',
+                'sporting_profession_other' => 'Diver',
+                'team_club' => 'England Rugby',
+            ],
+        ])->assertRedirect();
+
+        $stored = $quotation->fresh()->latestVersion?->proposal_data['motor_risk']['values'] ?? [];
+        $this->assertSame('other', $stored['sporting_profession'] ?? null);
+        $this->assertSame('Diver', $stored['sporting_profession_other'] ?? null);
+        $this->assertSame('England Rugby', $stored['team_club'] ?? null);
+        $this->actingAs($agent)->get(route('quotations.show', $quotation))
+            ->assertOk()
+            ->assertSee('Diver')
+            ->assertSee('England Rugby');
+
+        $organisation = UnderwriterOrganisation::query()->create([
+            'brand_id' => $allSport->id,
+            'name' => 'Eridge',
+            'kind' => 'mga',
+            'status' => 'active',
+            'information_source' => 'Stage 1 test',
+        ]);
+        $draft = app(UnderwriterEmailDraft::class)->compose($quotation->fresh(), $organisation);
+        $this->assertStringContainsString('Sporting profession: Diver', $draft['body']);
+        $this->assertStringContainsString('Team / club: England Rugby', $draft['body']);
+
+        $rating = app(MotorRiskXml::class)->build($stored);
+        $this->assertStringNotContainsString('Diver', $rating['xml']);
+        $this->assertStringNotContainsString('England Rugby', $rating['xml']);
+        $this->assertStringNotContainsString('team_club', $rating['xml']);
     }
 
     public function test_taxi_mileage_must_add_up_when_both_parts_are_entered(): void

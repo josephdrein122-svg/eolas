@@ -8,13 +8,13 @@
                 @if (! $showProviderRecord)
                     Insurer response
                 @elseif (is_string($storedEnvironment) && $storedEnvironment !== '')
-                    {{ is_string($storedLabel) && $storedLabel !== '' ? $storedLabel : ($storedEnvironment === 'live' ? 'Open GI Live' : ($storedEnvironment === 'uat' ? 'Open GI UAT — Diagnostic Rating' : $storedEnvironment)) }}
+                    {{ $storedEnvironment === 'live' ? 'Open GI Live' : 'Open GI' }}
                 @else
                     @switch($result->result_source)
-                        @case('fixture') Test fixture @break
-                        @case('mock') Mock @break
-                        @case('uat') UAT provider response @break
-                        @case('production') Production provider response @break
+                        @case('fixture') Insurer response @break
+                        @case('mock') Insurer response @break
+                        @case('uat') Open GI @break
+                        @case('production') Open GI Live @break
                         @case('manual') Manual quotation @break
                         @default {{ $result->result_source ?: 'Not recorded' }}
                     @endswitch
@@ -41,7 +41,7 @@
                 @if (filled($result->response_data['provider_fail'] ?? null))
                     <div><dt>Provider code</dt><dd>{{ $result->response_data['provider_fail'] }}</dd></div>
                 @endif
-                @php $customerPrice = app(\App\Services\Commercial\QuotedCustomerPrice::class)->explain($result); @endphp
+                @php $customerPrice = (isset($customerPrices) ? $customerPrices : app(\App\Services\Commercial\QuotedCustomerPrice::class))->explain($result); @endphp
                 @if ($customerPrice['applied'])
                     <div><dt>Insurer premium</dt><dd>{{ money($customerPrice['insurer_premium']) }}</dd></div>
                     <div><dt>Returned IPT</dt><dd>{{ money($customerPrice['ipt']) }}</dd></div>

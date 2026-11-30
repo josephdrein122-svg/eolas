@@ -13,7 +13,7 @@
         p { margin: 0 0 14px; color: var(--muted); }
         label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 650; }
         .code-row { display: flex; gap: 8px; align-items: center; }
-        input[type="password"], input[type="text"], textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--navy); font: inherit; }
+        input[type="password"], input[type="text"], textarea, select { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--navy); font: inherit; }
         input:focus, textarea:focus { outline: 2px solid #b7e3f3; border-color: #0a7ea4; }
         .show { flex: none; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--navy); font: inherit; font-weight: 650; cursor: pointer; }
         button.primary { width: 100%; min-height: 40px; margin-top: 12px; border: 0; border-radius: 10px; background: var(--teal); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
@@ -40,6 +40,12 @@
     <img src="logo.png" alt="Eòlas">
     <h1>Retrieve quotation from Eòlas</h1>
     <p>Paste the quotation code generated in Eòlas.</p>
+    <label for="portal">Insurer</label>
+    <select id="portal">
+        <option value="ers">ERS</option>
+        <option value="other">Other insurer</option>
+    </select>
+    <p class="hint">ERS fills the open page on https://etrade.ers.com/. Other insurer is not filled. Aggregator prices are not added.</p>
     <label for="ionadCode">Ionad code</label>
     <div class="code-row">
         <input id="ionadCode" type="password" autocomplete="off" spellcheck="false" aria-describedby="status">
@@ -57,8 +63,8 @@
             <div><dt>Vehicle</dt><dd id="quoteVehicle">Not recorded</dd></div>
             <div><dt>Retrieval status</dt><dd id="quoteRetrieval">Retrieved</dd></div>
         </dl>
-        <p class="hint">This quotation stays in this browser session. Open each Ionad page and choose fill. The page is not submitted.</p>
-        <button class="secondary" id="fillBtn" type="button">Fill current Ionad page</button>
+        <p class="hint">This quotation stays in this browser session. The page is not submitted.</p>
+        <button class="secondary" id="fillBtn" type="button">Fill current ERS page</button>
         <button class="secondary" id="replaceBtn" type="button" hidden>Replace conflicting answers</button>
         <pre id="summary"></pre>
     </section>

@@ -8,11 +8,12 @@ use App\Models\ExternalMarketQuote;
 use App\Models\HistoricalMarketResponse;
 use App\Models\InsurerQuoteOption;
 use App\Models\Quotation;
-use App\Models\UnderwriterContact;
 use App\Models\UnderwriterResponse;
 use App\Models\User;
 use App\Services\Motor\MotorRiskProfile;
 use App\Services\Quotes\OfferedMotorQuote;
+use App\Support\AllSportMarkets;
+use App\Support\UnderwriterContactLookup;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -42,11 +43,36 @@ class UnderwriterMarketBrief
             $widerComparable = array_values(array_filter($wider, fn (array $row): bool => $row['comparable'] === true));
 
             if (count($widerComparable) > count($comparable)) {
-                return $this->withRecommendations($this->summarise($wider, 18, true), $quotation, $viewer);
+                return $this->finish($quotation, $current, $wider, 18, true, $viewer);
             }
         }
 
-        return $this->withRecommendations($this->summarise($sixMonths, 6, false), $quotation, $viewer);
+        return $this->finish($quotation, $current, $sixMonths, 6, false, $viewer);
+    }
+
+    /**
+     * @param  array<string, mixed>  $current
+     * @param  list<array<string, mixed>>  $rows
+     * @return array<string, mixed>
+     */
+    private function finish(Quotation $quotation, array $current, array $rows, int $months, bool $widened, ?User $viewer): array
+    {
+        $since = CarbonImmutable::now()->subMonths($months);
+        $brief = $this->summarise($rows, $months, $widened);
+        $catalogue = app(AllSportMarkets::class);
+        $historical = array_values(array_filter(
+            array_merge($rows, $this->correspondence($quotation, $current, $since, $months)),
+            function (array $row) use ($quotation, $catalogue): bool {
+                if (($row['quotation_id'] ?? '') === $quotation->id) {
+                    return false;
+                }
+
+                return ! $catalogue->excluded((string) ($row['insurer'] ?? ''));
+            },
+        ));
+        $brief['broad'] = $this->broaden($historical, $months);
+
+        return $this->withRecommendations($brief, $quotation, $viewer);
     }
 
     /**
@@ -145,7 +171,7 @@ class UnderwriterMarketBrief
             $historical = $this->risk(is_array($quote->version?->proposal_data) ? $quote->version->proposal_data : []);
             $historical['cover_type'] = (string) ($quote->cover_type ?: $historical['cover_type']);
             $rows[] = $this->observation(
-                insurer: $quote->insurer_name,
+                insurer: $quote->displayInsurer(),
                 premium: (float) $quote->annual_premium,
                 outcome: 'quoted',
                 source: $quote->sourceLabel(),
@@ -202,10 +228,14 @@ class UnderwriterMarketBrief
      */
     private function summarise(array $rows, int $months, bool $widened): array
     {
+        $broad = $this->broaden($rows, $months);
         $comparable = array_values(array_filter($rows, fn (array $row): bool => $row['comparable'] === true));
 
         if ($comparable === []) {
-            return $this->emptyBrief($months, $widened, 'There are not enough comparable quotations in the last '.$months.' months to suggest an underwriter or a price.');
+            return array_merge(
+                $this->emptyBrief($months, $widened, 'There are not enough comparable quotations in the last '.$months.' months to suggest an underwriter or a price.'),
+                ['broad' => $broad],
+            );
         }
 
         $grouped = collect($comparable)->groupBy(function (array $row): string {
@@ -279,7 +309,141 @@ class UnderwriterMarketBrief
             'historical_test' => (bool) config('eolas_ai.historical_test_mode'),
             'correspondence_gaps' => $this->gaps($rows),
             'recommendations' => [],
+            'broad' => $broad,
         ];
+    }
+
+    /**
+     * Every stored observation in the window, including records whose risk detail is incomplete.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return array{label: string, markets: list<array<string, mixed>>, guidance: list<string>}
+     */
+    private function broaden(array $rows, int $months): array
+    {
+        $markets = collect($rows)
+            ->groupBy(fn (array $row): string => strtolower((string) $row['insurer']))
+            ->map(function (Collection $group) use ($months): array {
+                $premiums = $group
+                    ->filter(fn (array $row): bool => $row['outcome'] === 'quoted' && is_numeric($row['premium'] ?? null))
+                    ->pluck('premium')
+                    ->map(fn (mixed $premium): float => (float) $premium)
+                    ->sort()
+                    ->values();
+                $sports = $group->groupBy(function (array $row): string {
+                    $sport = trim((string) ($row['sport'] ?? ''));
+
+                    return $sport !== '' ? ucfirst($sport) : 'Sport not recorded';
+                })->map(fn (Collection $items, string $sport): array => [
+                    'sport' => $sport,
+                    'quoted' => $items->where('outcome', 'quoted')->count(),
+                    'total' => $items->count(),
+                ])->values()->all();
+                $verified = $group->every(fn (array $row): bool => ($row['verified'] ?? false) === true);
+                $quoted = $group->where('outcome', 'quoted')->count();
+
+                return [
+                    'insurer' => (string) $group->first()['insurer'],
+                    'quoted' => $quoted,
+                    'declined' => $group->where('outcome', 'declined')->count(),
+                    'referred' => $group->where('outcome', 'referred')->count(),
+                    'lowest' => $premiums->isEmpty() ? null : $premiums->min(),
+                    'highest' => $premiums->isEmpty() ? null : $premiums->max(),
+                    'median' => $premiums->isEmpty() ? null : $this->median($premiums->all()),
+                    'indicative' => null,
+                    'verified' => $verified && $quoted > 0,
+                    'quality' => $verified ? 'Verified' : 'Provisional',
+                    'label' => 'Unverified historical observations — not a predicted premium.',
+                    'sources' => $group->pluck('source')->unique()->values()->all(),
+                    'sports' => $sports,
+                    'levels' => [
+                        'strong' => $group->where('level', 'strong')->count(),
+                        'partial' => $group->where('level', 'partial')->count(),
+                        'broad' => $group->where('level', 'broad')->count(),
+                    ],
+                    'evidence' => $group->take(4)->map(fn (array $row): array => [
+                        'reference' => $row['reference'],
+                        'date' => $row['date'],
+                        'premium' => $row['premium'],
+                        'outcome' => $row['outcome'],
+                        'source' => $row['source'],
+                        'evidence' => $row['evidence'] ?? null,
+                        'level' => $row['level'] ?? 'broad',
+                        'differences' => $row['differences'] ?? [],
+                    ])->all(),
+                    'months' => $months,
+                    'historical_test' => collect($group)->contains(fn (array $row): bool => $this->isCorrespondence($row) && (bool) config('eolas_ai.historical_test_mode')),
+                ];
+            })
+            ->sortByDesc('quoted')
+            ->values()
+            ->all();
+
+        return [
+            'label' => 'Unverified historical observations — not a predicted premium.',
+            'markets' => $markets,
+            'guidance' => $this->guidance($markets),
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $markets
+     * @return list<string>
+     */
+    private function guidance(array $markets): array
+    {
+        $lines = [];
+
+        foreach (array_values($markets) as $index => $market) {
+            $name = (string) $market['insurer'];
+            $quoted = (int) $market['quoted'];
+            $low = is_numeric($market['lowest'] ?? null) ? (float) $market['lowest'] : null;
+            $high = is_numeric($market['highest'] ?? null) ? (float) $market['highest'] : null;
+            $range = $low !== null && $high !== null
+                ? ' from £'.number_format($low, 2).' to £'.number_format($high, 2)
+                : '';
+            $sports = collect($market['sports'] ?? [])
+                ->reject(fn (array $sport): bool => $sport['sport'] === 'Sport not recorded' || (int) $sport['quoted'] === 0)
+                ->pluck('sport');
+            $window = ($market['historical_test'] ?? false) === true ? 'in this test dataset' : 'in the selected analysis period';
+
+            if ($quoted === 0 && (int) $market['declined'] === 0) {
+                continue;
+            }
+
+            if ($quoted === 0) {
+                $lines[] = $name.' has '.(int) $market['declined'].' recorded decline'.((int) $market['declined'] === 1 ? '' : 's').' and no quoted premium '.$window.'. The volume of correspondence is not a pricing recommendation.';
+
+                continue;
+            }
+
+            if ($quoted === 1) {
+                $lines[] = $name.' has only one historical observation'.($low !== null ? ', at £'.number_format($low, 2) : '').', so its pricing history is limited. This is not a predicted premium.';
+
+                continue;
+            }
+
+            if ($index === 0) {
+                $sportNote = $sports->isNotEmpty()
+                    ? ' and has previously provided quotations involving '.$sports->implode(' and ')
+                    : '';
+                $lines[] = $name.' has the largest amount of historical correspondence '.$window.$sportNote.'. Its '.$quoted.' provisional quoted conversations have observed prices'.$range.'. These are not directly comparable to the current risk.';
+
+                continue;
+            }
+
+            $first = $markets[0] ?? null;
+            $firstSpread = is_array($first) && is_numeric($first['lowest'] ?? null) && is_numeric($first['highest'] ?? null)
+                ? (float) $first['highest'] - (float) $first['lowest']
+                : 0.0;
+            $spread = $low !== null && $high !== null ? $high - $low : 0.0;
+            $width = $spread > $firstSpread && $spread > 0
+                ? ', with a much wider observed premium range'
+                : ($range !== '' ? ', with an observed premium range'.$range : '');
+            $lines[] = $name.' has '.$quoted.' provisional historical offers'.$width.'.';
+        }
+
+        return $lines;
     }
 
     /**
@@ -310,8 +474,17 @@ class UnderwriterMarketBrief
         $factors = ['Private Car'];
         $differences = [];
 
+        $historicalSport = strtolower(trim((string) ($historical['sporting_profession'] ?? '')));
+
         if ($current['cover_type'] !== '' && $historical['cover_type'] !== $current['cover_type']) {
-            return ['comparable' => false, 'factors' => [], 'differences' => ['Cover type differs or was not recorded']];
+            return [
+                'comparable' => false,
+                'factors' => [],
+                'differences' => ['Cover type differs or was not recorded'],
+                'level' => 'broad',
+                'sport' => $historicalSport,
+                'verified' => false,
+            ];
         }
 
         if ($current['cover_type'] !== '' && $current['cover_type'] === $historical['cover_type']) {
@@ -338,7 +511,6 @@ class UnderwriterMarketBrief
         }
 
         $currentSport = strtolower(trim((string) ($current['sporting_profession'] ?? '')));
-        $historicalSport = strtolower(trim((string) ($historical['sporting_profession'] ?? '')));
 
         if ($currentSport !== '' && $historicalSport !== '' && $currentSport === $historicalSport) {
             $factors[] = 'Sporting profession matches';
@@ -354,7 +526,23 @@ class UnderwriterMarketBrief
             }
         }
 
-        return ['comparable' => true, 'factors' => $factors, 'differences' => $differences];
+        $meaningful = count(array_filter($factors, fn (string $factor): bool => $factor !== 'Private Car'));
+        $level = 'broad';
+
+        if ($meaningful >= 3 && $differences === []) {
+            $level = 'strong';
+        } elseif ($meaningful >= 1) {
+            $level = 'partial';
+        }
+
+        return [
+            'comparable' => true,
+            'factors' => $factors,
+            'differences' => $differences,
+            'level' => $level,
+            'sport' => $historicalSport,
+            'verified' => false,
+        ];
     }
 
     /**
@@ -376,6 +564,9 @@ class UnderwriterMarketBrief
             'comparable' => $comparison['comparable'],
             'factors' => $comparison['factors'],
             'differences' => $comparison['differences'],
+            'level' => (string) ($comparison['level'] ?? 'broad'),
+            'sport' => trim((string) ($comparison['sport'] ?? '')),
+            'verified' => ($comparison['verified'] ?? false) === true,
             'agent' => $agent,
         ];
     }
@@ -425,14 +616,7 @@ class UnderwriterMarketBrief
 
     private function contactId(string $insurer): ?string
     {
-        $contact = UnderwriterContact::query()
-            ->where('status', 'active')
-            ->whereHas('organisation', function ($query) use ($insurer): void {
-                $query->where('status', 'active')->whereRaw('lower(name) = ?', [strtolower($insurer)]);
-            })
-            ->value('id');
-
-        return is_string($contact) ? $contact : null;
+        return app(UnderwriterContactLookup::class)->idFor($insurer);
     }
 
     private function genuineAmount(mixed $amount): bool
@@ -520,6 +704,8 @@ class UnderwriterMarketBrief
                 'sporting_profession' => strtolower(trim((string) ($risk['sporting_profession'] ?? ''))),
             ];
             $comparison = $this->compareCorrespondence($current, $historical);
+            $comparison['sport'] = trim((string) ($risk['sporting_profession'] ?? ''));
+            $comparison['verified'] = $selected->confirmation === 'verified';
 
             if ($priced->count() > 1) {
                 $comparison['factors'][] = 'A revised premium is kept on the same risk. The latest offer is the one counted';

@@ -61,6 +61,7 @@ return [
             'quote_authorised' => (bool) env('NVT_QUOTE_AUTHORISED', false),
             'vehicle_lookup_enabled' => (bool) env('NVT_VEHICLE_LOOKUP_ENABLED', false),
             'environment' => env('NVT_ENVIRONMENT', 'uat'),
+            'taxi_environment' => env('NVT_TAXI_ENVIRONMENT', 'live'),
             'intermediary' => env('NVT_INTERMEDIARY', 'riviera'),
             'username' => env('NVT_BASIC_USERNAME'),
             'password' => env('NVT_BASIC_PASSWORD'),
@@ -79,9 +80,9 @@ return [
                     'enumeration' => env('NVT_UAT_ENUMERATION_URL'),
                 ],
                 'live' => [
-                    'quote' => env('NVT_LIVE_QUOTE_URL'),
+                    'quote' => env('NVT_LIVE_QUOTE_URL') ?: 'https://riviera-sales.nextventure.co.uk/api/NewBusinessQuote',
                     'vehicle' => env('NVT_LIVE_VEHICLE_URL'),
-                    'enumeration' => env('NVT_LIVE_ENUMERATION_URL'),
+                    'enumeration' => env('NVT_LIVE_ENUMERATION_URL') ?: 'https://riviera-sales.nextventure.co.uk/api/getEnumerationAPI',
                 ],
             ],
             /*
@@ -156,8 +157,71 @@ return [
                 'HBR' => null,
             ],
         ],
+        /*
+         * Open GI OpenInterchange processMessage / create-apm.
+         * This prepares a broker prospect before payment. It is not Hosted
+         * Quotes getQuote or sendToBroker, and it does not bind cover.
+         * Credentials stay in the environment. TX is the taxi product code
+         * and is rejected for Private Car. Leave the policy type empty until
+         * Open GI confirms the Private Car value. Transmission stays off
+         * unless both enabled and transmit are set for an authorised test.
+         */
+        'open_gi_interchange' => [
+            'enabled' => (bool) env('OPEN_GI_INTERCHANGE_ENABLED', false),
+            'transmit' => (bool) env('OPEN_GI_INTERCHANGE_TRANSMIT', false),
+            'wsdl' => env('OPEN_GI_INTERCHANGE_WSDL'),
+            'branch' => (string) env('OPEN_GI_INTERCHANGE_BRANCH', '1'),
+            'queue' => (string) env('OPEN_GI_INTERCHANGE_QUEUE', '1'),
+            /*
+             * Riviera Taxi create-apm is authorised for branch 0.
+             * This does not switch transmission on, and it does not retarget
+             * a prospect already created on another branch.
+             * Brand is not written into P.PY. GAP create-brooms uses bpy/Brand.
+             */
+            'routes' => [
+                'RIV' => [
+                    'taxi' => [
+                        'branch' => '0',
+                        'authorised' => true,
+                    ],
+                ],
+            ],
+            'mars_reference' => env('OPEN_GI_INTERCHANGE_MARS_REFERENCE'),
+            'b_number' => env('OPEN_GI_INTERCHANGE_BNUMBER'),
+            'licence_key' => env('OPEN_GI_INTERCHANGE_LICENCE_KEY'),
+            'private_car_policy_type' => env('OPEN_GI_INTERCHANGE_PRIVATE_CAR_PTYPE'),
+            'policy_type_verified' => (bool) env('OPEN_GI_INTERCHANGE_PTYPE_VERIFIED', false),
+            'exec' => env('OPEN_GI_INTERCHANGE_EXEC'),
+            'timeout_seconds' => (int) env('OPEN_GI_INTERCHANGE_TIMEOUT', 30),
+        ],
+        /*
+         * Branch 0 historical lookup. The branch is fixed at 0 and cannot be
+         * taken from the browser. No read operation is verified, so enabling
+         * this flag does not authorise a SOAP call.
+         */
+        'open_gi_history' => [
+            'enabled' => (bool) env('OPEN_GI_HISTORY_ENABLED', false),
+            'branch' => '0',
+        ],
         'openquote' => [
             'enabled' => (bool) env('OPENQUOTE_ENABLED', false),
+        ],
+        'open_gi_export_test' => [
+            'enabled' => filter_var(env('OPEN_GI_EXPORT_TEST_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+            'branch' => '1',
+        ],
+        /*
+         * Read-only export-apm lookup on live branch 0. The branch is fixed
+         * in OpenGiProspectLookup and is not taken from the browser. Send to
+         * Broker stays on OPEN_GI_INTERCHANGE_BRANCH.
+         */
+        'open_gi_lookup' => [
+            'enabled' => filter_var(env('OPEN_GI_LOOKUP_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+            'branch' => '0',
+            'brands' => array_values(array_filter(array_map(
+                trim(...),
+                explode(',', (string) env('OPEN_GI_LOOKUP_BRANDS', 'HBR')),
+            ))),
         ],
         /*
          * Compare the Market is not connected. No credentials, schema, or

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['brand_id', 'customer_id', 'subject', 'channel', 'status', 'assigned_user_id'])]
+#[Fillable(['brand_id', 'customer_id', 'quotation_id', 'insurer_matrix_entry_id', 'subject', 'channel', 'status', 'assigned_user_id'])]
 class Conversation extends Model
 {
     /** @use HasFactory<ConversationFactory> */
@@ -28,6 +28,16 @@ class Conversation extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function quotation(): BelongsTo
+    {
+        return $this->belongsTo(Quotation::class);
+    }
+
+    public function entry(): BelongsTo
+    {
+        return $this->belongsTo(InsurerMatrixEntry::class, 'insurer_matrix_entry_id');
     }
 
     public function assignee(): BelongsTo

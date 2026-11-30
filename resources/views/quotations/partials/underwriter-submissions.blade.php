@@ -16,6 +16,9 @@
         <div><dt>Registration</dt><dd>{{ $assessment['lines']['Registration'] }}</dd></div>
         <div><dt>Occupation</dt><dd>{{ $assessment['lines']['Occupation'] }}</dd></div>
         <div><dt>Sporting profession</dt><dd>{{ $assessment['lines']['Sporting profession'] }}</dd></div>
+        @if ($quotation->brand?->code === 'HBR')
+            <div><dt>Team / club</dt><dd>{{ $assessment['lines']['Team / club'] ?? 'Not recorded' }}</dd></div>
+        @endif
         <div><dt>Convictions</dt><dd>{{ $assessment['lines']['Any driving-related convictions in the past five years?'] ?? ($assessment['lines']['Driving convictions'] ?? 'Not recorded') }}</dd></div>
         <div><dt>Claims</dt><dd>{{ $assessment['lines']['Any accidents, claims or losses in the past five years?'] ?? ($assessment['lines']['Claims'] ?? 'Not recorded') }}</dd></div>
         <div><dt>Cover</dt><dd>{{ $assessment['lines']['Cover'] }}</dd></div>
@@ -91,7 +94,7 @@
         </div>
         @if (auth()->user()->hasPermission('quotes.create') && $submission->submitted_on === null)
             @if ($assessment['sample'] || $submission->missing !== [])
-                <p>{{ $assessment['sample'] ? 'This demonstration record must not be sent.' : 'Fill the missing risk details before recording a send date.' }}</p>
+                <p>{{ $assessment['sample'] ? 'Do not send this quotation to an underwriter.' : 'Fill the missing risk details before recording a send date.' }}</p>
             @endif
             <form method="post" action="{{ route('quotations.submissions.sent', [$quotation, $submission]) }}">
                 @csrf

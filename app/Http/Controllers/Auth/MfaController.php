@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\MfaChallengeRequest;
 use App\Http\Requests\Auth\MfaConfirmRequest;
 use App\Models\User;
+use App\Services\Security\ClientAddress;
+use App\Services\Security\LocationAccess;
+use App\Services\Security\SecurityMonitor;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
@@ -29,13 +32,24 @@ class MfaController extends Controller
         return view('auth.mfa-challenge');
     }
 
-    public function store(MfaChallengeRequest $request): RedirectResponse
+    public function store(MfaChallengeRequest $request, ClientAddress $addresses, LocationAccess $locations, SecurityMonitor $monitor): RedirectResponse
     {
         $user = User::query()->findOrFail($request->session()->get('mfa.user_id'));
 
         if (! $this->passes($user, $request->string('code')->toString())) {
+            $monitor->record($request, 'LOGIN_FAILED', 'DENIED', $user, $user->email, 'LOW', 'The authentication code was not valid.');
+
             throw ValidationException::withMessages([
                 'code' => 'That authentication code is not valid.',
+            ]);
+        }
+
+        if (! $locations->allows($user, $addresses->from($request))) {
+            $monitor->record($request, 'LOCATION_BLOCKED', 'BLOCKED', $user, $user->email, 'MEDIUM', 'Sign-in was outside an approved location.');
+            $request->session()->forget('mfa.user_id');
+
+            throw ValidationException::withMessages([
+                'code' => 'Access is restricted to an approved company network.',
             ]);
         }
 
@@ -44,6 +58,7 @@ class MfaController extends Controller
         $request->session()->regenerate();
         $request->session()->put('mfa.passed', true);
         $user->forceFill(['last_login_at' => now()])->save();
+        $monitor->record($request, 'LOGIN_SUCCESS', 'ALLOWED', $user, $user->email);
 
         return redirect()->intended(route('dashboard'));
     }

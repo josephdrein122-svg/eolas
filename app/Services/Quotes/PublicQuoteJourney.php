@@ -12,6 +12,7 @@ use App\Models\Quotation;
 use App\Services\ActivityRecorder;
 use App\Services\Commercial\BrandProductChannels;
 use App\Services\Commercial\ConfigurationSnapshot;
+use App\Services\Commercial\QuotedCustomerPrice;
 use App\Services\Home\HomePublicDefinition;
 use App\Services\Ingestion\IngestionCustomerResolver;
 use App\Services\Motor\MotorJourneyAnswers;
@@ -23,6 +24,7 @@ use App\Services\Motor\PrivateCarPublicDefinition;
 use App\Services\Rating\RatingManager;
 use App\Services\Rating\RatingResult;
 use App\Services\ReferenceGenerator;
+use App\Services\Sales\CustomerOfferGate;
 use App\Support\Money;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Str;
@@ -43,6 +45,8 @@ class PublicQuoteJourney
         private ActivityRecorder $activity,
         private RatingReadiness $readiness,
         private MotorJourneyAnswers $journeyAnswers,
+        private QuotedCustomerPrice $prices,
+        private CustomerOfferGate $offers,
     ) {}
 
     /**
@@ -319,11 +323,20 @@ class PublicQuoteJourney
         }
 
         $proposal = $version->proposal_data ?? [];
+        $priced = $this->prices->forStoredResult($quotation, $result);
+
+        $blocked = ($priced['selection_blocked'] ?? ($priced['referral'] ?? false)) === true;
+
+        if (($priced['excluded'] ?? false) === true || $blocked) {
+            abort(422);
+        }
         $proposal['selection'] = [
             'index' => $index,
             'insurer' => (string) ($result['insurer'] ?? ''),
             'scheme' => (string) ($result['scheme'] ?? ''),
-            'premium' => (string) $result['premium'],
+            'premium' => (string) $priced['customer_total'],
+            'insurer_premium' => (string) ($priced['original_total'] ?? $result['premium']),
+            'adjustment_label' => $priced['adjustment_label'] ?? null,
             'voluntary_excess' => $result['voluntary_excess'] ?? null,
             'policy_excess' => $result['policy_excess'] ?? null,
             'quote_reference' => $result['quote_reference'] ?? null,
@@ -358,6 +371,7 @@ class PublicQuoteJourney
             abort(422);
         }
 
+        $this->offers->assertSettled($quotation);
         $quotation->current_step = 'payment';
         $quotation->save();
     }
@@ -371,6 +385,7 @@ class PublicQuoteJourney
             abort(422);
         }
 
+        $this->offers->assertSettled($quotation);
         $version = $quotation->latestVersion;
         abort_if($version === null, 404);
         $proposal = $version->proposal_data ?? [];

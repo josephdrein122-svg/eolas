@@ -13,7 +13,7 @@
 <body>
 <main class="guest">
     <section class="card card-pad guest-card">
-        <img src="{{ asset(config('eolas.branding.logo')) }}" alt="{{ config('eolas.name') }}">
+        <img src="{{ eolas_logo() }}" alt="{{ config('eolas.name') }}">
         @if (session('status'))
             <div class="alert alert-success" role="status">{{ session('status') }}</div>
         @endif

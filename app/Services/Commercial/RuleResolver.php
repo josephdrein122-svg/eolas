@@ -10,20 +10,36 @@ use Illuminate\Support\Collection;
 
 class RuleResolver
 {
+    /** @var array<string, Collection<int, CommercialRule>> */
+    private array $publishedByBrand = [];
+
+    /** @var array<string, Collection<int, InsurerAvailability>> */
+    private array $availabilityByInsurer = [];
+
+    private bool $remembered = false;
+
     public function __construct(
         private RuleValidator $validator,
         private LocalAdjustment $adjustment,
     ) {}
+
+    public function rememberBrand(string $brandId): void
+    {
+        $this->remembered = true;
+        $this->published($brandId);
+    }
 
     /**
      * @return array<string, mixed>
      */
     public function resolve(RuleContext $context): array
     {
-        $rules = CommercialRule::query()
-            ->where('brand_id', $context->brandId)
-            ->where('status', RuleStatus::Published)
-            ->get()
+        $rules = ($this->remembered
+            ? $this->published($context->brandId)
+            : CommercialRule::query()
+                ->where('brand_id', $context->brandId)
+                ->where('status', RuleStatus::Published)
+                ->get())
             ->filter(fn (CommercialRule $rule): bool => $rule->isCurrentOn($context->date()) && $this->scopeMatches($rule, $context));
 
         $fees = [];
@@ -200,11 +216,18 @@ class RuleResolver
             return ['state' => 'unknown', 'reason' => 'Choose a product and insurer to preview local availability.'];
         }
 
-        $rows = InsurerAvailability::query()
-            ->where('product_id', $context->productId)
-            ->where('insurer_id', $context->insurerId)
-            ->latest()
-            ->get();
+        $key = $context->productId.'|'.$context->insurerId;
+        $rows = $this->remembered && isset($this->availabilityByInsurer[$key])
+            ? $this->availabilityByInsurer[$key]
+            : InsurerAvailability::query()
+                ->where('product_id', $context->productId)
+                ->where('insurer_id', $context->insurerId)
+                ->latest()
+                ->get();
+
+        if ($this->remembered) {
+            $this->availabilityByInsurer[$key] = $rows;
+        }
         $specific = $rows->first(fn (InsurerAvailability $row): bool => $row->scheme_id !== null && $row->scheme_id === $context->schemeId);
         $general = $rows->first(fn (InsurerAvailability $row): bool => $row->scheme_id === null);
         $current = $specific ?? $general;
@@ -253,5 +276,20 @@ class RuleResolver
             'applies_to_quote' => $rule->applies_to_quote,
             'reason' => $reason,
         ];
+    }
+
+    /**
+     * @return Collection<int, CommercialRule>
+     */
+    private function published(string $brandId): Collection
+    {
+        if (! isset($this->publishedByBrand[$brandId])) {
+            $this->publishedByBrand[$brandId] = CommercialRule::query()
+                ->where('brand_id', $brandId)
+                ->where('status', RuleStatus::Published)
+                ->get();
+        }
+
+        return $this->publishedByBrand[$brandId];
     }
 }

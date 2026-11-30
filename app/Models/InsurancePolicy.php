@@ -13,11 +13,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'brand_id', 'legal_entity_id', 'customer_id', 'quotation_id', 'product_id', 'insurer_id',
-    'scheme_id', 'policy_number', 'status', 'inception_date', 'expiry_date', 'renewal_date',
+    'scheme_id', 'policy_number', 'status', 'simulated', 'simulated_payment_id', 'inception_date', 'expiry_date', 'renewal_date',
     'currency', 'created_by', 'updated_by',
 ])]
 class InsurancePolicy extends Model
@@ -27,10 +28,16 @@ class InsurancePolicy extends Model
 
     protected $table = 'policies';
 
+    public function notes(): MorphMany
+    {
+        return $this->morphMany(FileNote::class, 'notable')->latest('recorded_at');
+    }
+
     protected function casts(): array
     {
         return [
             'status' => PolicyStatus::class,
+            'simulated' => 'boolean',
             'inception_date' => 'date',
             'expiry_date' => 'date',
             'renewal_date' => 'date',
@@ -75,5 +82,10 @@ class InsurancePolicy extends Model
     public function renewals(): HasMany
     {
         return $this->hasMany(Renewal::class, 'policy_id');
+    }
+
+    public function documentRequirements(): HasMany
+    {
+        return $this->hasMany(PolicyDocumentRequirement::class, 'policy_id');
     }
 }

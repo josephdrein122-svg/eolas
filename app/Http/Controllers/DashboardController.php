@@ -17,61 +17,50 @@ use App\Models\Task;
 use App\Models\UnderwriterSubmission;
 use App\Services\Intelligence\InsurerResponseMetrics;
 use App\Services\Quotes\PrivateCarInterventionQueue;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Context;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function index(PrivateCarInterventionQueue $queue, InsurerResponseMetrics $responses): View
+    public function index(Request $request, PrivateCarInterventionQueue $queue): View
     {
         $user = auth()->user();
         $shared = view()->shared('currentBrand');
         $brandId = Context::get('brand_id');
         $brand = $shared instanceof Brand ? $shared : (is_string($brandId) ? Brand::query()->find($brandId) : null);
         $cacheKey = 'dashboard.'.(is_string($brandId) && $brandId !== '' ? $brandId : 'all');
+        $showManager = $user->hasPermission('reports.commercial') || $user->hasPermission('manager.command_center.view');
 
         return view('dashboard.index', [
-            'myTasks' => Task::query()
-                ->with('customer')
+            'myTasks' => $this->page(Task::query()
+                ->with('customer', 'quotation')
                 ->where('assigned_user_id', $user->id)
                 ->whereNotIn('status', [TaskStatus::Completed, TaskStatus::Cancelled])
-                ->orderBy('due_at')
-                ->limit(6)
-                ->get(),
-            'outstandingSubmissions' => UnderwriterSubmission::query()
+                ->orderBy('due_at'), 'tasks_page'),
+            'outstandingSubmissions' => $this->page(UnderwriterSubmission::query()
                 ->with(['quotation.customer', 'organisation', 'assignee'])
                 ->whereIn('status', [UnderwriterSubmissionStatus::AwaitingResponse, UnderwriterSubmissionStatus::InformationRequested])
                 ->where(function ($query) use ($user): void {
                     $query->where('assigned_user_id', $user->id)->orWhere('created_by', $user->id);
                 })
-                ->orderBy('follow_up_on')
-                ->limit(8)
-                ->get(),
-            'overdueTasks' => Task::query()
+                ->orderBy('follow_up_on'), 'followups_page'),
+            'overdueTasks' => $this->page(Task::query()
                 ->with('assignee')
                 ->whereNotIn('status', [TaskStatus::Completed, TaskStatus::Cancelled])
                 ->whereNotNull('due_at')
                 ->where('due_at', '<', now())
-                ->orderBy('due_at')
-                ->limit(6)
-                ->get(),
-            'recentCustomers' => Customer::query()->latest()->limit(6)->get(),
-            'recentQuotations' => Quotation::query()->with('customer', 'product')->latest()->limit(6)->get(),
-            'recentTransactions' => PolicyTransaction::query()
-                ->with('policy.customer')
-                ->whereHas('policy')
-                ->latest()
-                ->limit(6)
-                ->get(),
-            'recentActivities' => Activity::query()->with('customer')->latest('occurred_at')->limit(6)->get(),
-            'upcomingRenewals' => Renewal::query()
-                ->with('policy.customer')
-                ->whereDate('renewal_date', '>=', now()->toDateString())
-                ->orderBy('renewal_date')
-                ->limit(6)
-                ->get(),
+                ->orderBy('due_at'), 'overdue_page'),
+            'recentCustomers' => $this->page(Customer::query()->latest(), 'customers_page'),
+            'recentQuotations' => $request->has('quotes_page') ? $this->recentQuotations() : null,
+            'recentPolicies' => $request->has('policies_page') ? $this->recentPolicies() : null,
+            'recentTransactions' => $request->has('transactions_page') ? $this->recentTransactions() : null,
+            'recentActivities' => $request->has('activity_page') ? $this->recentActivities() : null,
+            'upcomingRenewals' => $request->has('renewals_page') ? $this->upcomingRenewals() : null,
             'metrics' => Cache::remember($cacheKey.'.metrics', 60, fn (): array => [
                 $this->metric('Quotes', 'quote', Quotation::class),
                 $this->metric('Policies', 'layers', InsurancePolicy::class, 'inception_date'),
@@ -79,26 +68,45 @@ class DashboardController extends Controller
                 $this->metric('Customers', 'users', Customer::class),
             ]),
             'intervention' => $brand instanceof Brand && $queue->online($brand) ? $queue->counts($brand) : null,
-            'today' => Task::query()
+            'today' => $this->page(Task::query()
                 ->with('customer')
                 ->where('assigned_user_id', $user->id)
                 ->whereNotIn('status', [TaskStatus::Completed, TaskStatus::Cancelled])
                 ->whereDate('due_at', now()->toDateString())
-                ->orderBy('due_at')
-                ->limit(6)
-                ->get(),
-            'attention' => Quotation::query()->with('customer', 'product')->whereIn('status', [QuoteStatus::Draft, QuoteStatus::Referred])->latest()->limit(6)->get(),
-            'referrals' => Quotation::query()->with('customer', 'product')->where('status', QuoteStatus::Referred)->latest()->limit(6)->get(),
-            'callbacks' => Quotation::query()
-                ->with('customer', 'product')
-                ->whereHas('latestVersion', fn ($query) => $query->where('proposal_data->reservation->status', 'callback_requested'))
-                ->latest()
-                ->limit(6)
-                ->get(),
-            'manager' => $user->hasPermission('reports.commercial') || $user->hasPermission('manager.command_center.view')
-                ? Cache::remember($cacheKey.'.manager', 60, fn (): array => $this->manager($responses))
-                : null,
+                ->orderBy('due_at'), 'today_page'),
+            'attention' => $this->page(Quotation::query()->with('customer', 'product')->whereIn('status', [QuoteStatus::Draft, QuoteStatus::Referred])->orderBy('created_at'), 'attention_page'),
+            'showManager' => $showManager,
+            'manager' => null,
         ]);
+    }
+
+    public function shelf(Request $request, string $shelf, InsurerResponseMetrics $responses): View
+    {
+        $user = $request->user();
+        $showManager = $user?->hasPermission('reports.commercial') === true || $user?->hasPermission('manager.command_center.view') === true;
+
+        if ($shelf === 'manager') {
+            abort_unless($showManager, 403);
+            $brandId = Context::get('brand_id');
+            $cacheKey = 'dashboard.'.(is_string($brandId) && $brandId !== '' ? $brandId : 'all');
+
+            return view('dashboard.shelves.manager', [
+                'manager' => Cache::remember($cacheKey.'.manager', 60, fn (): array => $this->manager($responses)),
+            ]);
+        }
+
+        $view = match ($shelf) {
+            'policies' => ['dashboard.shelves.policies', 'recentPolicies', $this->recentPolicies()],
+            'quotations' => ['dashboard.shelves.quotations', 'recentQuotations', $this->recentQuotations()],
+            'activity' => ['dashboard.shelves.activity', 'recentActivities', $this->recentActivities()],
+            'transactions' => ['dashboard.shelves.transactions', 'recentTransactions', $this->recentTransactions()],
+            'renewals' => ['dashboard.shelves.renewals', 'upcomingRenewals', $this->upcomingRenewals()],
+            default => null,
+        };
+
+        abort_if($view === null, 404);
+
+        return view($view[0], [$view[1] => $view[2]]);
     }
 
     /**
@@ -129,8 +137,9 @@ class DashboardController extends Controller
         return [
             'volumes' => $volumes,
             'conversion' => $completed >= 5 ? round(($converted / $completed) * 100, 1) : null,
-            'premium' => (string) PolicyTransaction::query()->whereHas('policy')->sum('gross_premium'),
+            'premium' => (string) PolicyTransaction::query()->whereHas('policy', fn ($query) => $query->where('simulated', false))->sum('gross_premium'),
             'insurers' => InsurancePolicy::query()
+                ->where('policies.simulated', false)
                 ->leftJoin('insurers', 'insurers.id', '=', 'policies.insurer_id')
                 ->selectRaw('coalesce(insurers.name, ?) as insurer_name, count(*) as total', ['Not recorded'])
                 ->groupBy('insurers.name')
@@ -141,6 +150,42 @@ class DashboardController extends Controller
             'agents' => array_slice($agents, 0, 5),
             'responses' => $responses->summarise(),
         ];
+    }
+
+    private function recentQuotations(): LengthAwarePaginator
+    {
+        return $this->page(Quotation::query()->with('customer', 'product')->latest(), 'quotes_page');
+    }
+
+    private function recentPolicies(): LengthAwarePaginator
+    {
+        return $this->page(InsurancePolicy::query()->with('customer', 'product')->latest(), 'policies_page');
+    }
+
+    private function recentTransactions(): LengthAwarePaginator
+    {
+        return $this->page(PolicyTransaction::query()
+            ->with('policy.customer')
+            ->whereHas('policy')
+            ->latest(), 'transactions_page');
+    }
+
+    private function recentActivities(): LengthAwarePaginator
+    {
+        return $this->page(Activity::query()->with('customer')->latest('occurred_at'), 'activity_page');
+    }
+
+    private function upcomingRenewals(): LengthAwarePaginator
+    {
+        return $this->page(Renewal::query()
+            ->with('policy.customer')
+            ->whereDate('renewal_date', '>=', now()->toDateString())
+            ->orderBy('renewal_date'), 'renewals_page');
+    }
+
+    private function page(Builder $query, string $name): LengthAwarePaginator
+    {
+        return $query->paginate(5, ['*'], $name)->withQueryString()->setPath(route('dashboard'));
     }
 
     /**

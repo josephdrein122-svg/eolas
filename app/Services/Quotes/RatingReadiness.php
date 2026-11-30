@@ -25,9 +25,16 @@ class RatingReadiness
     /**
      * @return array{state: string, headline: string, detail: string, missing: list<string>, preview: array<string, mixed>|null, unplaced: list<string>, provider: string}
      */
-    public function assess(Quotation $quotation): array
+    public function assess(Quotation $quotation, bool $contactProvider = true): array
     {
-        $quotation->loadMissing(['brand', 'product', 'customer', 'latestVersion.options']);
+        $quotation->loadMissing(['brand', 'product', 'customer', 'latestVersion']);
+        $loadedVersion = $quotation->latestVersion;
+
+        if ($loadedVersion !== null && ! $loadedVersion->relationLoaded('options')) {
+            $loadedVersion->load(['options' => function ($query): void {
+                $query->select(['id', 'quote_version_id', 'result_source', 'expires_at', 'outcome']);
+            }]);
+        }
         $code = (string) $quotation->product?->code;
         $brand = $quotation->brand;
         $config = $brand instanceof Brand
@@ -45,7 +52,7 @@ class RatingReadiness
         $unplaced = [];
 
         if ($code === 'taxi') {
-            [$missing, $preview, $unplaced] = $this->taxiGaps($quotation);
+            [$missing, $preview, $unplaced] = $this->taxiGaps($quotation, $contactProvider);
         }
 
         $state = (string) $config['state'];
@@ -118,11 +125,12 @@ class RatingReadiness
     /**
      * @return array{0: list<string>, 1: array<string, mixed>|null, 2: list<string>}
      */
-    private function taxiGaps(Quotation $quotation): array
+    private function taxiGaps(Quotation $quotation, bool $contactProvider): array
     {
         $answers = $this->answers($quotation);
-        $stripped = $this->translator->withoutUnverified($answers);
-        $prepared = $this->translator->translate($stripped['answers'], $this->confirmedLists());
+        $lists = $this->confirmedLists($contactProvider);
+        $stripped = $this->translator->withoutUnverified($answers, $lists);
+        $prepared = $this->translator->translate($stripped['answers'], $lists);
         $mapped = $this->mapper->map($prepared['answers'], $quotation->reference, 'FQT');
         $missing = [];
 
@@ -174,15 +182,18 @@ class RatingReadiness
     /**
      * @return array<string, array<string, string>>
      */
-    private function confirmedLists(): array
+    private function confirmedLists(bool $contactProvider): array
     {
         if (! (bool) config('integrations.providers.nvt.enabled', false)) {
             return [];
         }
 
-        return $this->translator->listsFrom(
-            $this->nvt->enumerations(array_values($this->translator->fields())),
-        );
+        $types = array_values($this->translator->fields());
+        $responses = $contactProvider
+            ? $this->nvt->enumerations($types)
+            : $this->nvt->cachedEnumerations($types);
+
+        return $this->translator->listsFrom($responses);
     }
 
     /**
@@ -200,6 +211,10 @@ class RatingReadiness
 
         $customer = $quotation->customer;
 
+        if (filled($customer?->title)) {
+            $answers['title'] = $customer->title;
+        }
+
         foreach ([
             'first_name' => $customer?->first_name,
             'last_name' => $customer?->last_name,
@@ -214,7 +229,7 @@ class RatingReadiness
 
         $answers['quote_reference'] = $quotation->reference;
 
-        return $answers;
+        return $this->translator->prepare($answers);
     }
 
     /**

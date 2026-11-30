@@ -1,5 +1,7 @@
 @extends('layouts.app')
 @section('content')
+    <div class="integration-desk">
+    <p class="crumb"><a href="{{ route('integrations.index') }}">Integrations</a> › <a href="{{ route('integrations.events.index') }}">Events</a> › {{ $event->external_event_id }}</p>
     <header class="page-header">
         <div>
             <h1>{{ $event->provider->label() }} {{ $event->event_type->label() }}</h1>
@@ -35,4 +37,5 @@
         <h2>Payload</h2>
         @include('partials.proposal', ['data' => $event->payload])
     </section>
+    </div>
 @endsection

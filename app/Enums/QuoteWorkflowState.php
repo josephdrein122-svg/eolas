@@ -11,6 +11,7 @@ enum QuoteWorkflowState: string
     case BrokerTransferSimulated = 'broker_transfer_simulated';
     case BrokerHandoffNoInsurer = 'broker_handoff_no_insurer';
     case PurchasePending = 'purchase_pending';
+    case PurchaseSimulated = 'purchase_simulated';
 
     public function label(): string
     {
@@ -19,9 +20,10 @@ enum QuoteWorkflowState: string
             self::ReadyForRating => 'Ready for rating',
             self::Rated => 'Rated',
             self::QuoteSelected => 'Quote selected',
-            self::BrokerTransferSimulated => 'Broker handoff simulated',
-            self::BrokerHandoffNoInsurer => 'Broker handoff simulated — no insurer selected',
+            self::BrokerTransferSimulated => 'Broker handoff',
+            self::BrokerHandoffNoInsurer => 'Broker handoff — no insurer selected',
             self::PurchasePending => 'Purchase pending',
+            self::PurchaseSimulated => 'Payment successful',
         };
     }
 }

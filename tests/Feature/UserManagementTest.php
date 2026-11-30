@@ -91,6 +91,77 @@ class UserManagementTest extends TestCase
         $this->assertTrue(Activity::query()->where('event', 'user.password_reset_requested')->where('subject_id', $agent->id)->exists());
     }
 
+    public function test_create_user_offers_operational_roles_and_brand_cards(): void
+    {
+        $brand = Brand::query()->where('code', 'RIV')->firstOrFail();
+        $administrator = $this->staff('super-administrator', $brand);
+
+        $html = $this->actingAs($administrator)->get(route('users.index'))->assertOk()->getContent();
+        preg_match('/data-create-user.*data-create-roles.*?<\/select>/s', $html, $roles);
+
+        $this->assertNotEmpty($roles);
+        $this->assertStringContainsString('Sales Agent', $roles[0]);
+        $this->assertStringContainsString('Trainee', $roles[0]);
+        $this->assertStringContainsString('Team Leader', $roles[0]);
+        $this->assertStringContainsString('Department Head', $roles[0]);
+        $this->assertStringContainsString('Customer Services', $roles[0]);
+        $this->assertStringContainsString('Finance', $roles[0]);
+        $this->assertStringContainsString('Compliance', $roles[0]);
+        $this->assertStringContainsString('Manager', $roles[0]);
+        $this->assertStringContainsString('Director', $roles[0]);
+        $this->assertStringContainsString('Underwriter', $roles[0]);
+        $this->assertStringContainsString('Claims Handler', $roles[0]);
+        $this->assertStringNotContainsString('Branch Manager', $roles[0]);
+        $this->assertStringNotContainsString('Group Administrator', $roles[0]);
+        $this->assertStringNotContainsString('Product Manager', $roles[0]);
+        $this->assertStringNotContainsString('Read Only', $roles[0]);
+        $this->assertStringNotContainsString('Sales Manager', $roles[0]);
+        preg_match('/data-user-role.*?<\/select>/s', $html, $editRoles);
+        $this->assertNotEmpty($editRoles);
+        $this->assertStringContainsString('Manager', $editRoles[0]);
+        $this->assertStringContainsString('Runs sales for the brands they can access, and can add staff.', $editRoles[0]);
+        $this->assertStringNotContainsString('Branch Manager', $editRoles[0]);
+        $this->assertStringNotContainsString('Sales Manager', $editRoles[0]);
+        $this->assertStringNotContainsString('Product Manager', $editRoles[0]);
+        $this->assertStringContainsString('brand-access-card', $html);
+        $this->assertStringContainsString('Riviera Insurance', $html);
+        $this->assertStringContainsString('All Sport Insurance', $html);
+    }
+
+    public function test_a_manager_can_add_a_user_and_an_older_manager_title_cannot_be_assigned(): void
+    {
+        $brand = Brand::query()->where('code', 'RIV')->firstOrFail();
+        $manager = $this->staff('manager', $brand);
+        $agentRole = Role::query()->where('slug', 'sales-agent')->firstOrFail();
+        $branchManager = Role::query()->where('slug', 'branch-manager')->firstOrFail();
+
+        $this->actingAs($manager)->get(route('users.index'))
+            ->assertOk()
+            ->assertSee('Create user');
+
+        $this->actingAs($manager)->post(route('users.store'), [
+            'name' => 'New Sales Agent',
+            'email' => 'new.agent@example.com',
+            'password' => 'password',
+            'job_title' => 'Sales',
+            'role_id' => $agentRole->id,
+            'brand_ids' => [$brand->id],
+        ])->assertRedirect();
+
+        $created = User::query()->where('email', 'new.agent@example.com')->first();
+        $this->assertNotNull($created);
+        $this->assertTrue($created->roles()->whereKey($agentRole->id)->exists());
+
+        $this->actingAs($manager)->post(route('users.store'), [
+            'name' => 'Old Title',
+            'email' => 'old.title@example.com',
+            'password' => 'password',
+            'role_id' => $branchManager->id,
+            'brand_ids' => [$brand->id],
+        ])->assertSessionHasErrors('role_id');
+        $this->assertNull(User::query()->where('email', 'old.title@example.com')->first());
+    }
+
     private function staff(string $role, Brand $brand): User
     {
         $user = User::factory()->create([

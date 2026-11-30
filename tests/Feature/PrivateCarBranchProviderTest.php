@@ -113,7 +113,7 @@ class PrivateCarBranchProviderTest extends TestCase
 
         $this->actingAs($agent)->get(route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => 'review']))
             ->assertOk()
-            ->assertSee('Open GI UAT')
+            ->assertSee('Open GI')
             ->assertDontSee('NVT rating is not available for this branch yet');
 
         Http::assertNothingSent();
@@ -260,6 +260,21 @@ class PrivateCarBranchProviderTest extends TestCase
             'email' => 'g2i.questions@example.com',
         ])->assertRedirect();
         $quotation = Quotation::query()->whereHas('customer', fn ($query) => $query->where('email', 'g2i.questions@example.com'))->firstOrFail();
+
+        $allSport = Brand::query()->where('code', 'HBR')->firstOrFail();
+        $allSportAgent = $this->staff($allSport);
+        $this->actingAs($allSportAgent)->post(route('quotations.new.store'), [
+            'product_id' => Product::query()->where('code', 'private_car')->firstOrFail()->id,
+            'first_name' => 'Alex',
+            'last_name' => 'Driver',
+            'email' => 'allsport.licence@example.com',
+        ])->assertRedirect();
+        $allSportQuotation = Quotation::query()->whereHas('customer', fn ($query) => $query->where('email', 'allsport.licence@example.com'))->firstOrFail();
+        $this->actingAs($allSportAgent)->get(route('quotations.show', ['quotation' => $allSportQuotation, 'section' => 'driver']))
+            ->assertOk()
+            ->assertSee('Licence held from')
+            ->assertDontSee('Licence held for')
+            ->assertDontSee('Licence duration unit');
 
         $this->actingAs($agent)->get(route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => 'driver']))
             ->assertOk()

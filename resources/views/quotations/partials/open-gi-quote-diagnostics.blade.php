@@ -1,19 +1,19 @@
 @if (is_array($openGiDiagnostics ?? null))
     <details class="quote-integration">
-        <summary>Administrator diagnostics — Open GI request &amp; response</summary>
+        <summary>Open GI request and response</summary>
         <p>These are the documents kept for rating. A reconstructed document is labelled and is not treated as the transmitted request. The standalone comparison uses a different historical risk. It is not applied to this quotation.</p>
         @forelse ($openGiDiagnostics['attempts'] as $diagnosticAttempt)
             <section class="quote-panel">
                 <h3>Rating attempt {{ $diagnosticAttempt['number'] }}</h3>
                 <dl class="quote-figures">
                     <div><dt>Recorded</dt><dd>{{ $diagnosticAttempt['at'] ?: 'Not stored' }}</dd></div>
-                    <div><dt>Environment</dt><dd>{{ $diagnosticAttempt['environment'] }}</dd></div>
+                    <div><dt>Environment</dt><dd>{{ ($diagnosticAttempt['environment'] ?? '') === 'live' ? 'Open GI Live' : 'Open GI' }}</dd></div>
                     <div><dt>Endpoint</dt><dd>{{ $diagnosticAttempt['endpoint'] }}</dd></div>
                     <div><dt>Product</dt><dd>{{ $diagnosticAttempt['product'] }}</dd></div>
                     <div><dt>SelectList</dt><dd>{{ $diagnosticAttempt['select_list'] !== '' ? $diagnosticAttempt['select_list'] : 'Not stored' }}</dd></div>
                 </dl>
                 <p>
-                    <a class="btn" href="{{ route('quotations.agent.open-gi-diagnostic', ['quotation' => $quotation, 'attempt' => $diagnosticAttempt['id']]) }}">Download diagnostic report</a>
+                    <a class="btn" href="{{ route('quotations.agent.open-gi-diagnostic', ['quotation' => $quotation, 'attempt' => $diagnosticAttempt['id']]) }}">Download report</a>
                     <a class="btn" href="{{ route('quotations.agent.open-gi-diagnostic', ['quotation' => $quotation, 'attempt' => $diagnosticAttempt['id'], 'redacted' => 1]) }}">Download redacted report</a>
                 </p>
                 <details open>

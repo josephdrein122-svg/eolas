@@ -11,16 +11,24 @@
     <title>{{ $title ?? 'Eòlas' }}</title>
     <link rel="icon" href="{{ asset(config('eolas.branding.icon')) }}">
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=dm-sans:400,500,600,700|outfit:500,600,700|plus-jakarta-sans:400,500,600,700" rel="stylesheet">
+    <link href="https://fonts.bunny.net/css?family=dm-sans:400,500,600,700|inter:400,500,600,700|outfit:500,600,700|plus-jakarta-sans:600,700,800|jetbrains-mono:400,500" rel="stylesheet">
     <script>
         try {
             if (localStorage.getItem('eolas-nav-collapsed') === '1') {
                 document.documentElement.classList.add('nav-collapsed');
             }
+            if (localStorage.getItem('eolas-theme') === 'dark') {
+                document.documentElement.classList.add('theme-dark');
+            }
         } catch (error) {}
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <style>:root { --color-primary: {{ safe_hex($currentBrand->primary_colour ?? null) }}; --color-primary-dark: {{ safe_hex($currentBrand->primary_colour ?? null) }}; }</style>
+    @php
+        $sidebarColour = filled($currentBrand->sidebar_colour ?? null) ? safe_hex($currentBrand->sidebar_colour) : null;
+    @endphp
+    <style>:root { --color-primary: {{ safe_hex($currentBrand->primary_colour ?? null) }}; --color-primary-dark: {{ safe_hex($currentBrand->primary_colour ?? null) }}; @if ($sidebarColour) --sidebar-colour: {{ $sidebarColour }}; --sidebar-ink: {{ hex_is_dark($sidebarColour) ? '#f8fafc' : '#244046' }}; @endif }
+    
+    </style>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
@@ -28,7 +36,7 @@
     <aside class="sidebar" aria-label="Main" data-sidebar>
         <div class="sidebar-head">
             <a class="brand-lockup" href="{{ route('dashboard') }}">
-                <img class="sidebar-logo" src="{{ asset('brand/eolas-logo.jpg') }}" alt="{{ config('eolas.name') }}">
+                <img class="sidebar-logo" src="{{ eolas_logo() }}" alt="{{ config('eolas.name') }}">
                 <img class="sidebar-mark" src="{{ asset(config('eolas.branding.icon')) }}" alt="">
             </a>
             <button class="sidebar-collapse" type="button" data-sidebar-collapse aria-pressed="false" aria-label="Collapse navigation" title="Collapse navigation">
@@ -69,9 +77,11 @@
                                 $aonadIcon = $aonadIcons[$item['icon']] ?? 'documents.svg';
                             @endphp
                             @php
-                                $navHref = $item['route'] === 'quote.home'
-                                    ? (public_car_journey($currentBrand ?? null) ?? route('quote.home'))
-                                    : route($item['route']);
+                                $navHref = $item['route'] !== 'quote.home'
+                                    ? route($item['route'])
+                                    : (($currentBrand->code ?? null) === 'RIV'
+                                        ? route('quote.home')
+                                        : (public_car_journey($currentBrand ?? null) ?? route('quote.home')));
                             @endphp
                             <a href="{{ $navHref }}" title="{{ $item['label'] }}" @if (! empty($item['target'])) target="{{ $item['target'] }}" rel="noopener" @endif @class(['active' => empty($item['target']) && (request()->routeIs(str_replace('.index', '.*', $item['route'])) || request()->routeIs($item['route']))])>
                                 <img class="nav-icon nav-icon--img" src="{{ asset('brand/aonad-icons/'.$aonadIcon) }}" alt="" width="20" height="20">
@@ -85,9 +95,6 @@
     </aside>
     <div class="main">
         <header class="topbar">
-            <button class="icon-button menu-toggle" type="button" data-sidebar-toggle aria-label="Open menu">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-            </button>
             <form class="search" method="get" action="{{ route('search') }}" role="search">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
                 <label class="sr-only" for="global-search">Search</label>
@@ -96,9 +103,8 @@
             </form>
             <div class="top-actions">
                 <div class="brand-switch" data-brand-switch>
-                    <button class="brand-switch-button" type="button" data-brand-switch-button aria-haspopup="listbox" aria-expanded="false">
+                    <button class="brand-switch-button" type="button" data-brand-switch-button aria-haspopup="listbox" aria-expanded="false" aria-label="{{ $currentBrand->name }}">
                         <span class="brand-switch-logo"><img src="{{ asset($currentBrand->logo_path ?: 'brand/eolas-icon.png') }}" alt=""></span>
-                        <span>{{ $currentBrand->name }}</span>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
                     </button>
                     <form class="brand-switch-menu" method="post" action="{{ route('brand.switch') }}" hidden data-brand-switch-menu>
@@ -118,26 +124,65 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 16V10a6 6 0 1 1 12 0v6l1.5 2h-15z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
                         @if ($unreadNotifications->isNotEmpty())<span class="count">{{ $unreadNotifications->count() }}</span>@endif
                     </button>
-                    <div class="menu-panel">
-                        @forelse ($unreadNotifications as $notification)
-                            <div class="note-item">
-                                <a href="{{ route('notifications.open', $notification->id) }}"><strong>{{ $notification->data['title'] ?? 'Notification' }}</strong></a>
-                                <span>{{ $notification->data['body'] ?? '' }}</span>
-                                <form method="post" action="{{ route('notifications.read', $notification->id) }}">@csrf<button type="submit">Mark read</button></form>
-                            </div>
-                        @empty
-                            <div class="note-item">No unread notifications.</div>
-                        @endforelse
-                        @foreach ($overdueTasks as $task)
-                            <div class="note-item">
-                                <a href="{{ route('tasks.show', $task) }}"><strong>Overdue task</strong></a>
-                                <span>{{ $task->title }}</span>
-                            </div>
-                        @endforeach
-                        <form method="post" action="{{ route('notifications.read-all') }}">@csrf<button type="submit">Mark all read</button></form>
-                        <a href="{{ route('notifications.index') }}">View all</a>
+                    <div class="menu-panel notice-panel">
+                        <header class="notice-banner">
+                            <strong>Notifications</strong>
+                            <span>
+                                @if ($unreadNotifications->isNotEmpty())
+                                    {{ $unreadNotifications->count() }} unread
+                                @else
+                                    No unread
+                                @endif
+                                @if ($overdueTasks->isNotEmpty())
+                                    · {{ $overdueTasks->count() }} overdue
+                                @endif
+                            </span>
+                        </header>
+                        <div class="notice-list">
+                            @forelse ($unreadNotifications as $notification)
+                                <article class="notice-row">
+                                    <span class="notice-mark"><x-line-icon name="bell" /></span>
+                                    <div>
+                                        <a href="{{ route('notifications.open', $notification->id) }}"><strong>{{ $notification->data['title'] ?? 'Notification' }}</strong></a>
+                                        <span>{{ $notification->data['body'] ?? '' }}</span>
+                                    </div>
+                                    <form method="post" action="{{ route('notifications.read', $notification->id) }}">@csrf<button type="submit">Mark read</button></form>
+                                </article>
+                            @empty
+                                <p class="notice-empty">No unread notifications.</p>
+                            @endforelse
+                            @foreach ($overdueTasks as $task)
+                                <article class="notice-row is-overdue">
+                                    <span class="notice-mark"><x-line-icon name="check" /></span>
+                                    <div>
+                                        <a href="{{ route('tasks.show', $task) }}"><strong>{{ $task->title }}</strong></a>
+                                        <span>Overdue · {{ uk_datetime($task->due_at) }}</span>
+                                    </div>
+                                    <a class="notice-open" href="{{ route('tasks.show', $task) }}"><x-line-icon name="open" /> Open</a>
+                                </article>
+                            @endforeach
+                        </div>
+                        <div class="notice-foot">
+                            <form method="post" action="{{ route('notifications.read-all') }}">@csrf<button type="submit">Mark all read</button></form>
+                            <a href="{{ route('notifications.index') }}">View all</a>
+                        </div>
                     </div>
                 </div>
+                <label class="theme-switch switch">
+                    <input id="theme-toggle" data-theme-toggle type="checkbox" checked aria-label="Switch between light and dark">
+                    <span class="slider">
+                        <span class="star star_1"></span>
+                        <span class="star star_2"></span>
+                        <span class="star star_3"></span>
+                        <svg viewBox="0 0 16 16" class="cloud_1 cloud" aria-hidden="true">
+                            <path
+                                transform="matrix(.77976 0 0 .78395-299.99-418.63)"
+                                fill="#fff"
+                                d="m391.84 540.91c-.421-.329-.949-.524-1.523-.524-1.351 0-2.451 1.084-2.485 2.435-1.395.526-2.388 1.88-2.388 3.466 0 1.874 1.385 3.423 3.182 3.667v.034h12.73v-.006c1.775-.104 3.182-1.584 3.182-3.395 0-1.747-1.309-3.186-2.994-3.379.007-.106.011-.214.011-.322 0-2.707-2.271-4.901-5.072-4.901-2.073 0-3.856 1.202-4.643 2.925"
+                            ></path>
+                        </svg>
+                    </span>
+                </label>
                 <div class="menu" data-menu>
                     <button class="user-button" type="button" data-menu-button>
                         <span class="avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
@@ -159,14 +204,23 @@
             </div>
         </header>
         <main class="content" id="content">
-            @if (session('status') && ! request()->routeIs('quotations.show'))
+            @if (session('status') && ! request()->routeIs('quotations.show', 'tasks.show'))
                 <div class="alert alert-success" role="status">{{ session('status') }}</div>
             @endif
-            @if ($errors->any())
+            @php
+                $pageErrors = collect($errors->getMessages());
+
+                if (request()->routeIs('quotations.show')) {
+                    $pageErrors = $pageErrors->except(['confirmed', 'open_gi']);
+                }
+
+                $pageErrors = $pageErrors->flatten();
+            @endphp
+            @if ($pageErrors->isNotEmpty())
                 <div class="alert alert-danger" role="alert">
                     <strong>Please check the form.</strong>
                     <ul>
-                        @foreach ($errors->all() as $error)
+                        @foreach ($pageErrors as $error)
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
@@ -193,19 +247,39 @@
                 <button class="icon-button ai-fab-close-btn" type="button" data-ai-fab-close aria-label="Close">×</button>
             </header>
             <div class="ai-fab-modal-body">
-                <div class="ai-fab-agent-picker">
-                    <label class="ai-fab-agent-picker-label" for="ai-assistant">Assistant</label>
-                    <select id="ai-assistant" class="ai-fab-agent-select" data-ai-assistant aria-label="Choose assistant">
-                        @forelse ($assistants as $assistant)
-                            <option value="{{ $assistant['key'] }}">{{ $assistant['name'] }}@if (! $assistant['implemented']) (unavailable)@endif</option>
-                        @empty
-                            <option value="">No assistant is enabled</option>
-                        @endforelse
-                    </select>
+                <div class="ai-fab-toolbar">
+                    <div class="ai-fab-agent-picker">
+                        <label class="ai-fab-agent-field" for="ai-assistant">
+                            <span class="ai-fab-agent-picker-label">Assistant</span>
+                            <select id="ai-assistant" class="ai-fab-agent-select" data-ai-assistant aria-label="Choose assistant">
+                                @forelse ($assistants as $assistant)
+                                    <option value="{{ $assistant['key'] }}">{{ $assistant['name'] }}@if (! $assistant['implemented']) (unavailable)@endif</option>
+                                @empty
+                                    <option value="">No assistant is enabled</option>
+                                @endforelse
+                                <option value="script">Script</option>
+                            </select>
+                        </label>
+                        <label class="ai-fab-agent-field ai-fab-quote-find" data-ai-quote-find hidden>
+                            <span class="ai-fab-agent-picker-label">Find a quotation</span>
+                            <input type="search" data-quotation-search maxlength="80" autocomplete="off" placeholder="Quote reference, name, or postcode" aria-label="Find a quotation">
+                        </label>
+                    </div>
+                    <div class="ai-search-results" data-quotation-results hidden></div>
                 </div>
                 <div class="ai-fab-messages" data-ai-fab-messages="">
-                    @if (is_array(session('coach')) && filled(session('coach.sayable')))
-                        <p class="ai-msg ai-msg-assistant">{{ session('coach.sayable') }}</p>
+                    @if (is_array(session('coach')) && (filled(session('coach.sayable')) || ! empty(session('coach.knowledge'))))
+                        @if (filled(session('coach.sayable')))
+                            <p class="ai-msg ai-msg-assistant">{{ session('coach.sayable') }}</p>
+                        @endif
+                        @if (! empty(session('coach.knowledge')))
+                            <h3>Approved guidance used</h3>
+                            @foreach (session('coach.knowledge') as $article)
+                                <p>{{ $article['title'] }}</p>
+                                <p>{{ $article['body'] }}</p>
+                                <p>Source: {{ $article['source'] }}. Version {{ $article['version'] }}.</p>
+                            @endforeach
+                        @endif
                     @else
                         <p class="ai-hub-welcome ai-fab-welcome">Ask about a quotation or an objection. The reply stays in this window.</p>
                     @endif
@@ -215,6 +289,7 @@
                         <form class="ai-fab-form" id="ai-fab-eolas" method="post" action="{{ route('ai.store') }}" data-ai-fab-form="">
                             @csrf
                             <input type="hidden" name="assistant" value="eolas">
+                            <input type="hidden" name="quotation_id" value="{{ $assistantQuotation?->id }}">
                             <label class="ai-fab-question-label">Ask a question
                                 <textarea name="prompt" rows="3" maxlength="2000" required placeholder="What is still needed before a Private Car price?" data-ai-fab-question></textarea>
                             </label>
@@ -232,10 +307,6 @@
                         <form class="ai-fab-form" id="ai-fab-sales" method="post" action="{{ route('sales-coach.store') }}" data-ai-fab-form="">
                             @csrf
                             <input type="hidden" name="quotation_id" value="{{ $assistantQuotation?->id }}">
-                            <label class="ai-fab-question-label">Find a quotation
-                                <input type="search" data-quotation-search maxlength="80" autocomplete="off" placeholder="Quote reference, name, or postcode">
-                            </label>
-                            <div class="ai-search-results" data-quotation-results hidden></div>
                             <p class="ai-search-summary" data-quotation-summary @if ($assistantQuotation === null) hidden @endif>@if ($assistantQuotation !== null)Using {{ $assistantQuotation->reference }} on this page.@endif</p>
                             <label class="ai-fab-question-label">What did the customer say?
                                 <textarea name="objection" rows="3" maxlength="500" required placeholder="The premium is too high. They saw a cheaper price on a comparison site."></textarea>
@@ -256,6 +327,12 @@
                 </div>
                 <div data-assistant-pane="intelligence" hidden>
                     <p class="ai-fab-form">Broker figures are counted in Eòlas. A missing figure is not estimated.</p>
+                </div>
+                <div data-assistant-pane="script" hidden>
+                    <article class="call-script-read">
+                        <h3>Outbound call</h3>
+                        <p>{{ $callScripts['outbound'] ?? '' }}</p>
+                    </article>
                 </div>
             </div>
             <footer class="stripe-modal-foot ai-fab-foot">
@@ -278,4 +355,18 @@
     </div>
 </div>
 </body>
+<style>
+.notice-panel .notice-row span {
+    display: grid;
+}
+a.notice-open {
+    min-width: 100px;
+}
+article.notice-row button {
+    min-width: 100px !important;
+}
+a.notice-open svg.line-icon {
+    margin-left: 1em;
+}
+</style>
 </html>

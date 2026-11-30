@@ -171,11 +171,11 @@ class MotorDiagnosticQuoteTest extends TestCase
         $this->assertStringContainsString('OQT-99', (string) $attempt?->response_xml);
         $this->actingAs($admin)->get(route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => 'results']))
             ->assertOk()
-            ->assertSee('Administrator diagnostics — Open GI request &amp; response', false)
+            ->assertSee('Open GI request and response', false)
             ->assertSee('This is the risk XML captured before transmission.');
         $this->actingAs($agent)->get(route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => 'results']))
             ->assertOk()
-            ->assertDontSee('Administrator diagnostics — Open GI request', false);
+            ->assertDontSee('Open GI request and response', false);
         $this->actingAs($agent)->get(route('quotations.agent.open-gi-diagnostic', ['quotation' => $quotation, 'attempt' => $attempt]))
             ->assertForbidden();
         $this->actingAs($admin)->get(route('quotations.agent.open-gi-diagnostic', ['quotation' => $quotation, 'attempt' => $attempt, 'redacted' => 1]))
@@ -369,7 +369,7 @@ class MotorDiagnosticQuoteTest extends TestCase
 
         $this->actingAs($admin)->post(route('quotations.agent.motor-quote', $quotation))
             ->assertRedirect()
-            ->assertSessionHas('status', 'No verified vehicle ABI code is stored. Open GI UAT error 3011 rejected a request that omitted Vehicle/ABICode because no car code was entered. The model name is kept and is not copied into that element. The rating request stays blocked. No request was sent.');
+            ->assertSessionHas('status', 'No verified vehicle ABI code is stored. Open GI error 3011 rejected a request that omitted Vehicle/ABICode because no car code was entered. The model name is kept and is not copied into that element. The rating request stays blocked. No request was sent.');
         $this->assertSame([], $this->transport->calls);
 
         $this->actingAs($admin)->post(route('quotations.agent.vehicle-specification', $quotation), [
@@ -443,13 +443,13 @@ class MotorDiagnosticQuoteTest extends TestCase
 
         $this->actingAs($admin)->get(route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => 'results']))
             ->assertOk()
-            ->assertSee('Open GI UAT — Diagnostic Rating')
+            ->assertSee('Open GI')
             ->assertSee('Open GI Live')
             ->assertSee('https://openquote.co.uk/OpenQuote/HostedQuotes')
-            ->assertSee('Environment: uat')
-            ->assertSee('Environment: live')
+            ->assertSee('Environment: Open GI')
+            ->assertSee('Environment: Open GI Live')
             ->assertSee('Vehicle/OvernightPostCode: TQ4 6HA')
-            ->assertSee('Administrator diagnostics — Open GI request', false)
+            ->assertSee('Open GI request and response', false)
             ->assertDontSee('Production provider response');
 
         $this->actingAs($agent)->get(route('quotations.show', ['quotation' => $quotation, 'journey' => 'guided', 'step' => 'results']))
@@ -458,7 +458,7 @@ class MotorDiagnosticQuoteTest extends TestCase
             ->assertDontSee('Open GI UAT — Diagnostic Rating')
             ->assertDontSee('Open GI Live')
             ->assertDontSee('https://openquote.co.uk/OpenQuote/HostedQuotes')
-            ->assertDontSee('Administrator diagnostics — Open GI request', false)
+            ->assertDontSee('Open GI request and response', false)
             ->assertDontSee('Vehicle/OvernightPostCode: TQ4 6HA');
     }
 
@@ -474,7 +474,7 @@ class MotorDiagnosticQuoteTest extends TestCase
             ->assertDontSee('data-wait="Requesting insurer prices"', false);
         $this->actingAs($admin)->post(route('quotations.agent.motor-quote', $quotation))
             ->assertRedirect()
-            ->assertSessionHas('status', 'Diagnostic UAT rating is not available in this environment. No request was sent.');
+            ->assertSessionHas('status', 'Open GI rating is not available in this environment. No request was sent.');
         $this->actingAs($admin)->post(route('quotations.agent.motor-synthetic', $quotation))->assertForbidden();
         $this->actingAs($admin)->post(route('quotations.agent.vehicle-models', $quotation))->assertForbidden();
         $this->actingAs($admin)->put(route('quotations.agent.update', $quotation), [
@@ -491,7 +491,7 @@ class MotorDiagnosticQuoteTest extends TestCase
         config(['app.env' => 'testing', 'integrations.providers.hosted_quotes.uat_diagnostic_rating' => false]);
         $this->actingAs($admin)->post(route('quotations.agent.motor-quote', $quotation))
             ->assertRedirect()
-            ->assertSessionHas('status', 'Diagnostic UAT rating is not available in this environment. No request was sent.');
+            ->assertSessionHas('status', 'Open GI rating is not available in this environment. No request was sent.');
         $this->assertSame([], $this->transport->calls);
         $this->assertSame(0, InsurancePolicy::query()->count());
     }

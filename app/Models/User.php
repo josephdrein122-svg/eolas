@@ -14,7 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Context;
 
-#[Fillable(['name', 'email', 'password', 'phone', 'job_title', 'status', 'current_brand_id'])]
+#[Fillable(['name', 'email', 'password', 'phone', 'job_title', 'status', 'requires_approved_location', 'current_brand_id'])]
 #[Hidden(['password', 'remember_token', 'mfa_secret', 'mfa_recovery_codes'])]
 class User extends Authenticatable
 {
@@ -46,6 +46,7 @@ class User extends Authenticatable
             'mfa_recovery_codes' => 'encrypted:array',
             'mfa_confirmed_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'requires_approved_location' => 'boolean',
         ];
     }
 
