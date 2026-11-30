@@ -36,7 +36,23 @@
     <aside class="sidebar" aria-label="Main" data-sidebar>
         <div class="sidebar-head">
             <a class="brand-lockup" href="{{ route('dashboard') }}">
-                <img class="sidebar-logo" src="{{ eolas_logo() }}" alt="{{ config('eolas.name') }}">
+
+                <style>
+                    .logo-dark {
+                    display: none !important;
+                    }
+
+                    .theme-dark .logo-light {
+                    display: none;
+                    }
+
+                    .theme-dark .logo-dark {
+                    display: block !important;
+                    }
+                </style>
+
+                <img class="sidebar-logo logo-light" src="{{ asset('brand/eòlas.svg') }}" alt="{{ config('eolas.name') }}">
+                <img class="sidebar-logo logo-dark" src="{{ asset('brand/eòlasWhite.svg') }}" alt="{{ config('eolas.name') }}">
                 <img class="sidebar-mark" src="{{ asset(config('eolas.branding.icon')) }}" alt="">
             </a>
             <button class="sidebar-collapse" type="button" data-sidebar-collapse aria-pressed="false" aria-label="Collapse navigation" title="Collapse navigation">
