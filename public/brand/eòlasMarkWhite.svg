@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="ringGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="50%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#FFFFFF" />
+    </linearGradient>
+  </defs>
+
+  
+  <line x1="150" y1="25" x2="198" y2="73" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" />
+
+  
+  <circle cx="200" cy="246" r="123" fill="none" stroke="url(#ringGradient)" stroke-width="34" />
+
+  
+  <g stroke="#223136" stroke-width="6" stroke-linecap="round">
+    
+    <line x1="200" y1="220" x2="200" y2="195" />
+    <line x1="200" y1="272" x2="200" y2="297" />
+    
+    
+    <line x1="174" y1="246" x2="147" y2="246" />
+    <line x1="226" y1="246" x2="253" y2="246" />
+    
+    
+    <line x1="181.6" y1="227.6" x2="156" y2="202" />
+    <line x1="218.4" y1="227.6" x2="244" y2="202" />
+    <line x1="181.6" y1="264.4" x2="156" y2="290" />
+    <line x1="218.4" y1="264.4" x2="244" y2="290" />
+  </g>
+
+  
+  <circle cx="200" cy="246" r="26" fill="#FFFFFF" stroke="#223136" stroke-width="6" />
+
+  
+  <circle cx="200" cy="184" r="11" fill="#FFFFFF" stroke="#223136" stroke-width="6" />
+  <circle cx="200" cy="308" r="11" fill="#FFFFFF" stroke="#223136" stroke-width="6" />
+
+  
+  
+  <circle cx="150" cy="196" r="14.5" fill="#FFFFFF" />
+  
+  <circle cx="250" cy="196" r="14.5" fill="#FFFFFF" />
+  
+  <circle cx="140" cy="246" r="14.5" fill="#FFFFFF" />
+  
+  <circle cx="260" cy="246" r="14.5" fill="#FFFFFF" />
+  
+  <circle cx="150" cy="296" r="14.5" fill="#FFFFFF" />
+  
+  <circle cx="250" cy="296" r="14.5" fill="#FFFFFF" />
+</svg>

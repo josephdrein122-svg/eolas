@@ -36,24 +36,58 @@
     <aside class="sidebar" aria-label="Main" data-sidebar>
         <div class="sidebar-head">
             <a class="brand-lockup" href="{{ route('dashboard') }}">
-
                 <style>
-                    .logo-dark {
-                    display: none !important;
+                    .sidebar .sidebar-logo.logo-light {
+                        display: block;
+                    }
+                    .sidebar .sidebar-logo.logo-dark,
+                    .sidebar .sidebar-mark.mark-light,
+                    .sidebar .sidebar-mark.mark-dark {
+                        display: none;
                     }
 
-                    .theme-dark .logo-light {
-                    display: none;
+                    .theme-dark .sidebar .sidebar-logo.logo-light {
+                        display: none;
+                    }
+                    .theme-dark .sidebar .sidebar-logo.logo-dark {
+                        display: block;
                     }
 
-                    .theme-dark .logo-dark {
-                    display: block !important;
+                    .nav-collapsed .sidebar .sidebar-logo.logo-light,
+                    .nav-collapsed .sidebar .sidebar-logo.logo-dark,
+                    .theme-dark.nav-collapsed .sidebar .sidebar-logo.logo-light,
+                    .theme-dark.nav-collapsed .sidebar .sidebar-logo.logo-dark,
+                    .theme-dark .nav-collapsed .sidebar .sidebar-logo.logo-light,
+                    .theme-dark .nav-collapsed .sidebar .sidebar-logo.logo-dark,
+                    .sidebar.nav-collapsed .sidebar-logo.logo-light,
+                    .sidebar.nav-collapsed .sidebar-logo.logo-dark,
+                    .theme-dark .sidebar.nav-collapsed .sidebar-logo.logo-light,
+                    .theme-dark .sidebar.nav-collapsed .sidebar-logo.logo-dark {
+                        display: none;
+                    }
+
+                    .nav-collapsed .sidebar .sidebar-mark.mark-light,
+                    .sidebar.nav-collapsed .sidebar-mark.mark-light {
+                        display: block;
+                    }
+
+                    .theme-dark.nav-collapsed .sidebar .sidebar-mark.mark-light,
+                    .theme-dark .nav-collapsed .sidebar .sidebar-mark.mark-light,
+                    .theme-dark .sidebar.nav-collapsed .sidebar-mark.mark-light {
+                        display: none;
+                    }
+
+                    .theme-dark.nav-collapsed .sidebar .sidebar-mark.mark-dark,
+                    .theme-dark .nav-collapsed .sidebar .sidebar-mark.mark-dark,
+                    .theme-dark .sidebar.nav-collapsed .sidebar-mark.mark-dark {
+                        display: block;
                     }
                 </style>
 
                 <img class="sidebar-logo logo-light" src="{{ asset('brand/eòlas.svg') }}" alt="{{ config('eolas.name') }}">
                 <img class="sidebar-logo logo-dark" src="{{ asset('brand/eòlasWhite.svg') }}" alt="{{ config('eolas.name') }}">
-                <img class="sidebar-mark" src="{{ asset(config('eolas.branding.icon')) }}" alt="">
+                <img class="sidebar-mark mark-light" src="{{ asset('brand/eòlasMark.svg') }}" alt="">
+                <img class="sidebar-mark mark-dark" src="{{ asset('brand/eòlasMarkWhite.svg') }}" alt="">
             </a>
             <button class="sidebar-collapse" type="button" data-sidebar-collapse aria-pressed="false" aria-label="Collapse navigation" title="Collapse navigation">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M15 6 9 12l6 6"/></svg>
